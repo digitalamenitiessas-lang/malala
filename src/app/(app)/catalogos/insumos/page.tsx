@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import { listInsumos } from "@/lib/data/insumos";
 import { listMediosPago } from "@/lib/data/medios-pago";
 import { listProveedores } from "@/lib/data/proveedores";
@@ -75,13 +75,22 @@ export default async function InsumosPage({
           )}
         </div>
         {esAdmin(user.rol) && (
-          <Link
-            href="/catalogos/insumos/nuevo"
-            className="bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium uppercase tracking-wider hover:bg-brown-700 transition-colors flex items-center gap-2"
-          >
-            <Plus className="h-4 w-4 stroke-[1.5]" />
-            Nuevo
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/catalogos/insumos/importar"
+              className="border border-border px-4 py-2 rounded-md text-sm font-medium uppercase tracking-wider hover:bg-cream transition-colors flex items-center gap-2"
+            >
+              <Upload className="h-4 w-4 stroke-[1.5]" />
+              Importar Excel
+            </Link>
+            <Link
+              href="/catalogos/insumos/nuevo"
+              className="bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium uppercase tracking-wider hover:bg-brown-700 transition-colors flex items-center gap-2"
+            >
+              <Plus className="h-4 w-4 stroke-[1.5]" />
+              Nuevo
+            </Link>
+          </div>
         )}
       </header>
 

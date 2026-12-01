@@ -305,7 +305,7 @@ export function crc32(datos: Uint8Array): number {
 }
 
 /** Zip con compresión deflate. Fecha fija: el contenido no depende del reloj. */
-function zip(archivos: { nombre: string; datos: Buffer }[]): Buffer {
+export function zip(archivos: { nombre: string; datos: Buffer }[]): Buffer {
   const partes: Buffer[] = [];
   const central: Buffer[] = [];
   let offset = 0;
