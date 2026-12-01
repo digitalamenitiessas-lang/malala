@@ -8,7 +8,7 @@ import {
   isSucursalAllowed,
 } from "@/lib/auth/access";
 import { requireUser } from "@/lib/auth/session";
-import { hoyAr, instanteEnFechaAr } from "@/lib/fecha-ar";
+import { formatYmdAr, hoyAr, instanteEnFechaAr } from "@/lib/fecha-ar";
 import {
   anticipos as anticiposTable,
   cierresCaja as cierresCajaTable,
@@ -25,7 +25,12 @@ import {
 import { fieldErrors, requireRole, type ActionResult } from "./_helpers";
 import { egresoSchema } from "@/lib/validations/egreso";
 import { applyMovementTx } from "./stock";
-import { habilitarProveedorEnSucursalTx, verificarCajaParaGastoTx } from "./egresos-alta";
+import {
+  cierreConMovimientosDelEgresoTx,
+  dueñoDelEgresoTx,
+  habilitarProveedorEnSucursalTx,
+  verificarCajaParaGastoTx,
+} from "./egresos-alta";
 import {
   deleteMovimientosByRefTx,
   emitMovimientoBancarioTx,
@@ -550,6 +555,30 @@ export async function togglePagadoEgreso(
   if (!egreso) return { ok: false, errors: { _: ["Egreso no encontrado"] } };
   if (!scope.sucursalIdsPermitidas.includes(egreso.sucursalId)) {
     return { ok: false, errors: { _: ["No tienes acceso a ese egreso"] } };
+  }
+
+  // Igual que al anular: el gasto de una liquidación, un anticipo o un viático
+  // se maneja desde esa pantalla. Dejar pendiente la liquidación de Anita
+  // desde Gastos borró su pago y la caja quedó $400.000 arriba (1/12/2026).
+  const dueño = await dueñoDelEgresoTx(db, egresoId);
+  if (dueño) {
+    return {
+      ok: false,
+      errors: { _: [`Este gasto lo generó un registro de ${dueño}. Se maneja desde ahí, no desde Gastos.`] },
+    };
+  }
+  if (egreso.pagado) {
+    const cerrado = await cierreConMovimientosDelEgresoTx(db, egresoId, egreso.sucursalId);
+    if (cerrado) {
+      return {
+        ok: false,
+        errors: {
+          _: [
+            `Este gasto se pagó el ${formatYmdAr(cerrado)} y esa caja ya está cerrada: dejarlo pendiente cambiaría ese arqueo. Si de verdad no se pagó, reabrí ese cierre desde Caja y volvé a intentarlo.`,
+          ],
+        },
+      };
+    }
   }
 
   const vaAPagarse = !egreso.pagado;

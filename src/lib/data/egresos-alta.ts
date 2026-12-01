@@ -1,9 +1,13 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { getDb } from "@/lib/db/client/postgres";
 import {
+  anticipos as anticiposTable,
   aperturasCaja as aperturasCajaTable,
   cierresCaja as cierresCajaTable,
+  liquidaciones as liquidacionesTable,
+  movimientosBancarios as movimientosBancariosTable,
   proveedorSucursal as proveedorSucursalTable,
+  viaticos as viaticosTable,
 } from "@/lib/db/schema";
 import { formatYmdAr } from "@/lib/fecha-ar";
 
@@ -49,4 +53,61 @@ export async function habilitarProveedorEnSucursalTx(tx: Tx, proveedorId: string
     .insert(proveedorSucursalTable)
     .values({ id: crypto.randomUUID(), proveedorId, sucursalId })
     .onConflictDoNothing();
+}
+
+/**
+ * Qué pantalla generó el gasto, si fue una: un viático, un anticipo o una
+ * liquidación. Esos gastos se tocan desde ahí, no desde Gastos.
+ */
+export async function dueñoDelEgresoTx(
+  tx: Tx | ReturnType<typeof getDb>,
+  egresoId: string,
+): Promise<"viáticos" | "anticipos" | "liquidaciones" | null> {
+  const [viatico] = await tx
+    .select({ id: viaticosTable.id })
+    .from(viaticosTable)
+    .where(eq(viaticosTable.egresoId, egresoId))
+    .limit(1);
+  if (viatico) return "viáticos";
+  const [anticipo] = await tx
+    .select({ id: anticiposTable.id })
+    .from(anticiposTable)
+    .where(eq(anticiposTable.egresoId, egresoId))
+    .limit(1);
+  if (anticipo) return "anticipos";
+  const [liquidacion] = await tx
+    .select({ id: liquidacionesTable.id })
+    .from(liquidacionesTable)
+    .where(eq(liquidacionesTable.egresoId, egresoId))
+    .limit(1);
+  return liquidacion ? "liquidaciones" : null;
+}
+
+/**
+ * El primer día con la caja cerrada en el que el gasto movió plata, si hay
+ * uno. Dejarlo pendiente borra esos movimientos, y cambiaría un arqueo ya
+ * cerrado sin que nadie se entere: la liquidación de Anita del 28/11 se dejó
+ * pendiente el 30/11 y la caja de Yerba Buena apareció $400.000 arriba
+ * (1/12/2026).
+ */
+export async function cierreConMovimientosDelEgresoTx(
+  tx: Tx | ReturnType<typeof getDb>,
+  egresoId: string,
+  sucursalId: string,
+): Promise<string | null> {
+  const movs = await tx
+    .select({ fecha: movimientosBancariosTable.fecha })
+    .from(movimientosBancariosTable)
+    .where(and(eq(movimientosBancariosTable.refTipo, "egreso"), eq(movimientosBancariosTable.refId, egresoId)));
+  const dias = [
+    ...new Set(movs.map((m) => m.fecha.toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }))),
+  ];
+  if (dias.length === 0) return null;
+  const [cierre] = await tx
+    .select({ fecha: cierresCajaTable.fecha })
+    .from(cierresCajaTable)
+    .where(and(eq(cierresCajaTable.sucursalId, sucursalId), inArray(cierresCajaTable.fecha, dias)))
+    .orderBy(cierresCajaTable.fecha)
+    .limit(1);
+  return cierre?.fecha ?? null;
 }
