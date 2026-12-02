@@ -156,7 +156,7 @@ export function GiftCardForm({
                   onChange={(e) => setConDescuento(e.currentTarget.checked)}
                   className="h-4 w-4 rounded border-border accent-sage-500"
                 />
-                Va con descuento: paga menos de lo que vale
+                Paga distinto de lo que vale (descuento, o recargo por tarjeta)
               </label>
               {conDescuento && (
                 <CurrencyField
@@ -165,7 +165,7 @@ export function GiftCardForm({
                   value={cobrado}
                   onChange={setCobrado}
                   error={errors.cobrado}
-                  hint="Lo que entra a caja. La tarjeta igual vale el importe de arriba."
+                  hint="Lo que entra a caja: menos si va con descuento, más si paga con recargo. La tarjeta igual vale el importe de arriba."
                 />
               )}
             </div>

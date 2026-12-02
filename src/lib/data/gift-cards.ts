@@ -36,6 +36,7 @@ import {
   giftCardAnularSchema,
   giftCardCodigoSchema,
   giftCardSchema,
+  problemaCobradoGiftCard,
 } from "@/lib/validations/gift-card";
 
 type DbOrTx =
@@ -475,22 +476,14 @@ export async function emitirGiftCard(
    * $84.000 cuando pagaba $63.000. Con la casilla marcada y sin monto, es un
    * error y se dice; sin casilla, el campo ni se mira.
    */
-  if (parsed.data.con_descuento && !(parsed.data.cobrado && parsed.data.cobrado > 0)) {
-    return {
-      ok: false,
-      errors: { cobrado: ["Pusiste que va con descuento: poné cuánto paga."] },
-    };
-  }
   const cobrado = parsed.data.con_descuento
-    ? parsed.data.cobrado!
+    ? (parsed.data.cobrado ?? 0)
     : parsed.data.importe;
-  if (cobrado > parsed.data.importe) {
-    return {
-      ok: false,
-      errors: {
-        cobrado: ["No puede pagar más de lo que vale la tarjeta"],
-      },
-    };
+  const problemaCobrado = parsed.data.con_descuento
+    ? problemaCobradoGiftCard(parsed.data.importe, cobrado)
+    : null;
+  if (problemaCobrado) {
+    return { ok: false, errors: { cobrado: [problemaCobrado] } };
   }
 
   const yaExiste = await getGiftCardPorCodigo(

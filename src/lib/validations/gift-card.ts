@@ -66,7 +66,11 @@ export const giftCardSchema = z.object({
       (v) => v === undefined || (Number.isInteger(v) && v > 0 && v <= 50),
       "La cantidad de sesiones tiene que ser un número entero mayor a 0",
     ),
-  /** Marcada = paga menos de lo que vale. Sin marcar, cobrado se ignora. */
+  /**
+   * Marcada = paga distinto de lo que vale: menos (descuento) o más (recargo
+   * por tarjeta). Sin marcar, cobrado se ignora. El nombre quedó de cuando
+   * sólo había descuento.
+   */
   con_descuento: z
     .union([z.string(), z.boolean(), z.null(), z.undefined()])
     // Un checkbox sin marcar no viaja: FormData devuelve null. Acepta
@@ -160,3 +164,22 @@ export const giftCardAnularSchema = z.object({
   gift_card_id: z.string().min(1),
   motivo: z.string().min(1, "Motivo requerido"),
 });
+
+/** Tope del recargo: más arriba es un error de tipeo, no un posnet. */
+export const RECARGO_MAXIMO_GIFT_CARD = 0.3;
+
+/**
+ * Lo que paga puede ser menos que el importe (descuento) o más (recargo).
+ *
+ * El recargo es el de la tarjeta de crédito: la tarjeta vale el precio en
+ * efectivo y la clienta paga el de lista. Antes el sistema lo frenaba y no
+ * quedaba forma de cargarlo sin mentir en una punta: Yerba Buena quiso emitir
+ * una de $42.000 pagada $44.625 con tarjeta (2/12/2026).
+ */
+export function problemaCobradoGiftCard(importe: number, cobrado: number): string | null {
+  if (!(cobrado > 0)) return "Poné cuánto paga.";
+  if (cobrado > importe * (1 + RECARGO_MAXIMO_GIFT_CARD) + 0.005) {
+    return `Es más de un ${Math.round(RECARGO_MAXIMO_GIFT_CARD * 100)}% arriba de lo que vale la tarjeta. Revisá el importe y lo que paga.`;
+  }
+  return null;
+}

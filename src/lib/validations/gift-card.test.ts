@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { giftCardSchema } from "./gift-card";
+import { giftCardSchema, problemaCobradoGiftCard } from "./gift-card";
 
 /**
  * El campo "lo que pagan" de una gift card es opcional y vacío significa que
@@ -90,5 +90,19 @@ describe("giftCardSchema · con_descuento", () => {
       expect(r.data.con_descuento).toBe(true);
       expect(r.data.cobrado).toBe(63000);
     }
+  });
+});
+
+describe("problemaCobradoGiftCard", () => {
+  it("acepta descuento y recargo por tarjeta", () => {
+    expect(problemaCobradoGiftCard(84000, 63000)).toBeNull();
+    expect(problemaCobradoGiftCard(42000, 44625)).toBeNull();
+    expect(problemaCobradoGiftCard(42000, 42000)).toBeNull();
+    expect(problemaCobradoGiftCard(10000, 13000)).toBeNull();
+  });
+
+  it("frena el cero y lo que parece un error de tipeo", () => {
+    expect(problemaCobradoGiftCard(42000, 0)).toMatch(/cuánto paga/);
+    expect(problemaCobradoGiftCard(42000, 446250)).toMatch(/30% arriba/);
   });
 });
