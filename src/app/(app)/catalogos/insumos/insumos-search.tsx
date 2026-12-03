@@ -50,7 +50,7 @@ export function InsumosSearch() {
   }
 
   return (
-    <div className="relative max-w-sm">
+    <div className="relative w-full max-w-sm">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground stroke-[1.5]" />
       <input
         ref={inputRef}

@@ -24,7 +24,7 @@ const UNIDAD_LABEL: Record<string, string> = {
 export default async function InsumosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; tipo?: string | string[] }>;
 }) {
   const user = await requireUser();
   const scope = buildAccessScope(user);
@@ -35,8 +35,20 @@ export default async function InsumosPage({
   // quedamos con el primero para no llamar .trim() sobre un array.
   const qParam = Array.isArray(sp.q) ? sp.q[0] : sp.q;
   const q = qParam?.trim() || undefined;
+  // Pedido de los salones: ver sólo los de bacha (o sólo los de venta) sin
+  // tener que bajar la planilla. Cualquier otro valor = todos.
+  const tipoParam = Array.isArray(sp.tipo) ? sp.tipo[0] : sp.tipo;
+  const tipo =
+    tipoParam === "bacha" || tipoParam === "venta" ? tipoParam : undefined;
+  const hrefTipo = (t?: "bacha" | "venta") => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (t) params.set("tipo", t);
+    const qs = params.toString();
+    return `/catalogos/insumos${qs ? `?${qs}` : ""}`;
+  };
   const [insumos, proveedores, sucursales, mediosPago] = await Promise.all([
-    listInsumos({ incluirInactivos: true, sucursalId: sucursalActiva?.id, q }),
+    listInsumos({ incluirInactivos: true, sucursalId: sucursalActiva?.id, q, tipo }),
     listProveedores(),
     listSucursales({ soloActivas: true }),
     listMediosPago({ soloActivos: true, excluirGiftCard: true }),
@@ -61,7 +73,8 @@ export default async function InsumosPage({
           <p className="text-sm text-muted-foreground">
             {q
               ? `${insumos.length} ${insumos.length === 1 ? "resultado" : "resultados"} para “${q}”`
-              : `${insumos.length} insumos`}{" "}
+              : `${insumos.length} insumos`}
+            {tipo ? ` · sólo ${tipo}` : ""}{" "}
             · {sucursalActiva?.nombre ?? "sucursal"}
           </p>
           {sinPrecio > 0 && (
@@ -94,7 +107,34 @@ export default async function InsumosPage({
         )}
       </header>
 
-      <InsumosSearch />
+      <div className="flex flex-wrap items-center gap-4">
+        <InsumosSearch />
+        {/* <a> y no <Link>: recarga la página, igual que la búsqueda. Navegando
+            con el router la lista no se terminaba de mostrar (ver
+            InsumosSearch). */}
+        <nav aria-label="Filtrar por tipo" className="flex rounded-md border border-border bg-card p-0.5 text-xs uppercase tracking-wider">
+          {(
+            [
+              [undefined, "Todos"],
+              ["bacha", "Bacha"],
+              ["venta", "Venta"],
+            ] as const
+          ).map(([t, label]) => (
+            <a
+              key={label}
+              href={hrefTipo(t)}
+              aria-current={tipo === t ? "page" : undefined}
+              className={`rounded px-3 py-1.5 transition-colors ${
+                tipo === t
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+      </div>
 
       {/* Las listas del modal de compra van una sola vez acá y no en cada fila:
           repetidas en ~340 filas, la navegación a esta página se colgaba (ver
@@ -131,7 +171,9 @@ export default async function InsumosPage({
                 >
                   {q
                     ? `Sin resultados para “${q}”.`
-                    : "No hay insumos cargados."}
+                    : tipo
+                      ? `No hay insumos ${tipo === "bacha" ? "de bacha" : "de venta"}.`
+                      : "No hay insumos cargados."}
                 </td>
               </tr>
             ) : null}
