@@ -24,3 +24,49 @@ export function costoRetiroUsoInterno(
   const costoUnitario = insumo.precioUnitario ?? insumo.precioEnvase / tamano;
   return { delta: -(envases * tamano), costoUnitario };
 }
+
+export interface InsumoMedida {
+  unidadMedida: string;
+  /** Unidades base que trae un envase. */
+  tamanoEnvase: number;
+}
+
+/**
+ * Cuánto entra al insumo de bacha cuando un envase de reventa se pasa a la
+ * bacha (ej. un Twelve de la góndola que se abre para lavar). Si los dos se
+ * miden igual (ml con ml) entra lo mismo que salió; si no (el de reventa se
+ * cuenta por unidad y el de bacha en ml), cada envase retirado es un envase
+ * del de bacha. Devuelve unidad base del de bacha, positiva.
+ */
+export function cantidadParaBacha(
+  venta: InsumoMedida,
+  bacha: InsumoMedida,
+  envases: number,
+): number {
+  if (venta.unidadMedida === bacha.unidadMedida && venta.tamanoEnvase > 1) {
+    return envases * venta.tamanoEnvase;
+  }
+  const tamano = bacha.tamanoEnvase > 0 ? bacha.tamanoEnvase : 1;
+  return envases * tamano;
+}
+
+/**
+ * El insumo de bacha que más probablemente es el mismo producto: el único
+ * cuyo nombre empieza con la misma primera palabra ("Twelve 12 Question 210ml"
+ * → "Twelve (desenredante)"). Si hay cero o varios, null: que elijan.
+ */
+export function sugerirBacha<T extends { id: string; nombre: string }>(
+  nombreVenta: string,
+  bachas: T[],
+): T | null {
+  const palabra = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .match(/[a-z0-9]+/)?.[0] ?? "";
+  const clave = palabra(nombreVenta);
+  if (clave.length < 3) return null;
+  const candidatos = bachas.filter((b) => palabra(b.nombre) === clave);
+  return candidatos.length === 1 ? candidatos[0] : null;
+}

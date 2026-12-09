@@ -18,7 +18,7 @@ import {
   reposicionSchema,
   retiroUsoInternoSchema,
 } from "@/lib/validations/stock";
-import { costoRetiroUsoInterno } from "@/lib/stock-uso-interno";
+import { cantidadParaBacha, costoRetiroUsoInterno } from "@/lib/stock-uso-interno";
 import {
   aplicarEnUbicacion,
   reponerExhibicion,
@@ -377,11 +377,15 @@ export async function createRetiroUsoInterno(
     sucursal_id: formData.get("sucursal_id"),
     empleado_id: formData.get("empleado_id"),
     cantidad: formData.get("cantidad"),
-    motivo: formData.get("motivo"),
+    motivo: formData.get("motivo") ?? "",
     ubicacion: formData.get("ubicacion") || undefined,
+    bacha_insumo_id: formData.get("bacha_insumo_id") || undefined,
   });
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error) };
   const data = parsed.data;
+  if (!data.bacha_insumo_id && data.motivo.length < 3) {
+    return { ok: false, errors: { motivo: ["Motivo requerido"] } };
+  }
 
   const sucursalActiva = await getActiveSucursal();
   if (!sucursalActiva || data.sucursal_id !== sucursalActiva.id) {
@@ -401,6 +405,26 @@ export async function createRetiroUsoInterno(
   // veces en el costo del salón.
   if (insumo.tipo !== "venta") {
     return failure("Solo se retiran para uso interno los productos de venta.");
+  }
+
+  let bacha: typeof insumosTable.$inferSelect | undefined;
+  if (data.bacha_insumo_id) {
+    [bacha] = await db
+      .select()
+      .from(insumosTable)
+      .where(eq(insumosTable.id, data.bacha_insumo_id))
+      .limit(1);
+    if (
+      !bacha ||
+      bacha.sucursalId !== data.sucursal_id ||
+      bacha.tipo !== "bacha" ||
+      !bacha.activo
+    ) {
+      return {
+        ok: false,
+        errors: { bacha_insumo_id: ["Elegí un insumo de bacha activo de esta sucursal"] },
+      };
+    }
   }
 
   const [empleado] = await db
@@ -441,16 +465,42 @@ export async function createRetiroUsoInterno(
     }
   }
 
-  await applyMovement({
-    insumo_id: insumo.id,
-    sucursal_id: data.sucursal_id,
-    delta,
-    tipo: "uso_interno",
-    motivo: data.motivo,
-    usuario_id: user.id,
-    costo_unitario: costoUnitario,
-    empleado_id: empleado.id,
-    ubicacion: data.ubicacion ?? "exhibicion",
+  // Si va a la bacha, las dos patas en la misma transacción y atadas por un
+  // ref_id común: lo que sale de la góndola entra al insumo que descuentan las
+  // recetas. Antes había que hacer dos ajustes a mano y se olvidaba el segundo.
+  const paseId = bacha ? createId() : undefined;
+  const motivoBase = data.motivo.length >= 3 ? data.motivo : "Para la bacha";
+  await db.transaction(async (tx) => {
+    await applyMovementTx(tx, {
+      insumo_id: insumo.id,
+      sucursal_id: data.sucursal_id,
+      delta,
+      tipo: "uso_interno",
+      motivo: bacha ? `${motivoBase} → pasó a ${bacha.nombre}` : motivoBase,
+      ref_tipo: bacha ? "pase_bacha" : undefined,
+      ref_id: paseId,
+      usuario_id: user.id,
+      costo_unitario: costoUnitario,
+      empleado_id: empleado.id,
+      ubicacion: data.ubicacion ?? "exhibicion",
+    });
+    if (bacha) {
+      await applyMovementTx(tx, {
+        insumo_id: bacha.id,
+        sucursal_id: data.sucursal_id,
+        delta: cantidadParaBacha(
+          { unidadMedida: insumo.unidadMedida, tamanoEnvase: insumo.tamanoEnvase },
+          { unidadMedida: bacha.unidadMedida, tamanoEnvase: bacha.tamanoEnvase },
+          data.cantidad,
+        ),
+        tipo: "transferencia_entrada",
+        motivo: `Desde reventa: ${insumo.nombre}`,
+        ref_tipo: "pase_bacha",
+        ref_id: paseId,
+        usuario_id: user.id,
+        empleado_id: empleado.id,
+      });
+    }
   });
 
   revalidatePath("/stock");

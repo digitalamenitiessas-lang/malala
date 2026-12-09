@@ -180,7 +180,9 @@ export default async function MovimientosPage({
                     <span
                       className={`px-2 py-0.5 rounded text-xs font-medium ${TIPO_COLOR[m.tipo] ?? ""}`}
                     >
-                      {TIPO_LABEL[m.tipo] ?? m.tipo}
+                      {m.ref_tipo === "pase_bacha" && m.tipo === "transferencia_entrada"
+                        ? "Desde reventa"
+                        : (TIPO_LABEL[m.tipo] ?? m.tipo)}
                     </span>
                   </td>
                   <td className="px-4 py-3 font-medium">{m.insumo_nombre}</td>

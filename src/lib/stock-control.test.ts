@@ -96,6 +96,12 @@ describe("conceptoDe", () => {
     expect(conceptoDe({ tipo: "ajuste_manual" }, "venta")).toBe("otros");
     expect(conceptoDe({ tipo: "reposicion" }, "venta")).toBeNull();
   });
+
+  it("el pase de reventa a bacha no es una compra del de bacha", () => {
+    expect(conceptoDe({ tipo: "transferencia_entrada", ref_tipo: "pase_bacha" }, "bacha")).toBe("otros");
+    expect(conceptoDe({ tipo: "transferencia_entrada" }, "bacha")).toBe("compras");
+    expect(conceptoDe({ tipo: "uso_interno", ref_tipo: "pase_bacha" }, "venta")).toBe("uso_interno");
+  });
 });
 
 describe("armarReporteStock", () => {

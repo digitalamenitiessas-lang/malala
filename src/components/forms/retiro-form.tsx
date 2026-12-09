@@ -4,7 +4,11 @@ import { useMemo, useState } from "react";
 import { CrudForm } from "./crud-form";
 import { Field, SelectField } from "./field";
 import { formatARS } from "@/lib/utils";
-import { costoRetiroUsoInterno } from "@/lib/stock-uso-interno";
+import {
+  cantidadParaBacha,
+  costoRetiroUsoInterno,
+  sugerirBacha,
+} from "@/lib/stock-uso-interno";
 import { UBICACION_LABEL, type UbicacionStock } from "@/lib/stock-ubicacion";
 import type { Empleado, Insumo, Sucursal } from "@/lib/types";
 import type { ActionResult } from "@/lib/data/_helpers";
@@ -19,6 +23,8 @@ const UNIDAD_LABEL: Record<string, string> = {
 interface Props {
   /** Sólo productos de venta de la sucursal. */
   insumos: Insumo[];
+  /** Insumos de bacha activos de la sucursal, para el pase a bacha. */
+  bachas: Insumo[];
   empleados: Empleado[];
   sucursal: Sucursal;
   /** insumoId -> cantidad actual en stock (unidad base, total) */
@@ -38,6 +44,7 @@ function fmt(n: number): string {
 
 export function RetiroForm({
   insumos,
+  bachas,
   empleados,
   sucursal,
   stockMap,
@@ -50,6 +57,14 @@ export function RetiroForm({
   // Lo normal es sacarlo de la góndola: "los productos que estaban en
   // exhibición y se destinaron a bacha".
   const [ubicacion, setUbicacion] = useState<UbicacionStock>("exhibicion");
+  // Un envase que se abre para la bacha: lo que sale de la góndola se suma al
+  // insumo de bacha que descuentan las recetas.
+  const [aBacha, setABacha] = useState(false);
+  const sugerida = (id: string) => {
+    const venta = insumos.find((i) => i.id === id);
+    return venta ? (sugerirBacha(venta.nombre, bachas)?.id ?? "") : "";
+  };
+  const [bachaId, setBachaId] = useState(() => sugerida(defaultInsumoId ?? ""));
 
   const insumo = useMemo(
     () => insumos.find((i) => i.id === insumoId) ?? null,
@@ -77,13 +92,22 @@ export function RetiroForm({
         )
       : null;
   const resultado = calculo ? stockActual + calculo.delta : null;
+  const bacha = aBacha ? (bachas.find((b) => b.id === bachaId) ?? null) : null;
+  const entraABacha =
+    insumo && bacha && envases != null && envases > 0
+      ? cantidadParaBacha(
+          { unidadMedida: insumo.unidad_medida, tamanoEnvase: insumo.tamano_envase },
+          { unidadMedida: bacha.unidad_medida, tamanoEnvase: bacha.tamano_envase },
+          envases,
+        )
+      : null;
 
   return (
     <CrudForm
       action={action}
       redirectTo="/stock/movimientos"
       cancelHref="/stock"
-      submitLabel="Retirar para uso interno"
+      submitLabel={aBacha ? "Pasar a la bacha" : "Retirar para uso interno"}
     >
       {(errors) => (
         <>
@@ -92,7 +116,11 @@ export function RetiroForm({
             label="Producto de venta"
             name="insumo_id"
             value={insumoId}
-            onChange={(e) => setInsumoId(e.currentTarget.value)}
+            onChange={(e) => {
+              const id = e.currentTarget.value;
+              setInsumoId(id);
+              setBachaId(sugerida(id));
+            }}
             error={errors.insumo_id}
             options={insumos.map((i) => ({ value: i.id, label: i.nombre }))}
             placeholder="Seleccioná el producto"
@@ -141,6 +169,56 @@ export function RetiroForm({
             </div>
           )}
 
+          <div className="space-y-1.5">
+            <p className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Para qué es
+            </p>
+            <div className="flex gap-2">
+              {([
+                [false, "Usarlo en el salón"],
+                [true, "Reponer la bacha"],
+              ] as const).map(([valor, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => setABacha(valor)}
+                  className={`flex-1 px-3 py-2 rounded-md text-sm font-medium border transition-colors ${
+                    aBacha === valor
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "border-border hover:bg-cream"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {aBacha &&
+            (bachas.length === 0 ? (
+              <p className="text-sm text-destructive">
+                {sucursal.nombre} no tiene insumos de bacha activos. Si el de
+                bacha está desactivado, activalo en Catálogos → Insumos.
+              </p>
+            ) : (
+              <SelectField
+                label="Se suma al insumo de bacha"
+                name="bacha_insumo_id"
+                value={bachaId}
+                onChange={(e) => setBachaId(e.currentTarget.value)}
+                error={errors.bacha_insumo_id}
+                options={bachas.map((b) => ({ value: b.id, label: b.nombre }))}
+                placeholder="Seleccioná el de bacha"
+                required
+              />
+            ))}
+          {aBacha && bachas.length > 0 && (
+            <p className="-mt-2 text-xs text-muted-foreground">
+              El mismo producto, el que descuentan los servicios. Si no aparece,
+              fijate que esté activo en Catálogos → Insumos.
+            </p>
+          )}
+
           <Field
             label={
               insumo && insumo.tamano_envase === 1
@@ -182,6 +260,15 @@ export function RetiroForm({
                   {formatARS(-calculo.delta * calculo.costoUnitario)}
                 </span>
               </div>
+              {bacha && entraABacha != null && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Entra a {bacha.nombre}</span>
+                  <span className="tabular-nums font-medium text-sage-700">
+                    +{fmt(entraABacha)}{" "}
+                    {UNIDAD_LABEL[bacha.unidad_medida] ?? bacha.unidad_medida}
+                  </span>
+                </div>
+              )}
               {resultado != null &&
                 resultado < 0 &&
                 (ubicacion === "exhibicion" && enDeposito >= -resultado ? (
@@ -210,11 +297,15 @@ export function RetiroForm({
           />
 
           <Field
-            label="Motivo"
+            label={aBacha ? "Motivo (opcional)" : "Motivo"}
             name="motivo"
             error={errors.motivo}
-            hint="Para qué se usa: lavado, tratamiento en cabina, etc."
-            required
+            hint={
+              aBacha
+                ? "Si lo dejás vacío queda \"Para la bacha\"."
+                : "Para qué se usa: lavado, tratamiento en cabina, etc."
+            }
+            required={!aBacha}
           />
         </>
       )}

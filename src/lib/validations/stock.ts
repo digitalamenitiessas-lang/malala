@@ -27,11 +27,11 @@ export const retiroUsoInternoSchema = z.object({
   cantidad: z.coerce
     .number()
     .refine((n) => Number.isFinite(n) && n > 0, "La cantidad tiene que ser mayor a cero"),
-  motivo: z
-    .string()
-    .min(3, "Motivo requerido")
-    .transform((s) => s.trim()),
+  // Si se pasa a la bacha el motivo ya está dicho: la acción lo completa.
+  motivo: z.string().transform((s) => s.trim()),
   ubicacion,
+  /** Insumo de bacha al que se suma lo retirado (ej. un Twelve que se abre para lavar). */
+  bacha_insumo_id: z.string().min(1).optional(),
 });
 
 export type RetiroUsoInternoInput = z.infer<typeof retiroUsoInternoSchema>;

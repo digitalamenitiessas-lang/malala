@@ -195,8 +195,12 @@ export function conceptoDe(
   switch (m.tipo) {
     case "reposicion":
       return null;
-    case "compra":
     case "transferencia_entrada":
+      // Un envase de reventa que se abrió para la bacha: no es una compra (ya
+      // se contó en la del producto de venta), es un pase entre insumos.
+      if (m.ref_tipo === "pase_bacha") return "otros";
+      return "compras";
+    case "compra":
       return "compras";
     case "venta":
       return salidaPorVenta;

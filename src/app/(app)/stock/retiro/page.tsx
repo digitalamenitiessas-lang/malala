@@ -22,8 +22,10 @@ export default async function RetiroPage({
 
   const sp = await searchParams;
   // Sólo productos de venta: los de bacha ya se consumen por receta.
-  const [insumos, empleados, stockActual] = await Promise.all([
+  const [insumos, bachas, empleados, stockActual] = await Promise.all([
     listInsumos({ sucursalId: sucursal.id, tipo: "venta" }),
+    // Para el pase a bacha: un envase de la góndola que se abre para lavar.
+    listInsumos({ sucursalId: sucursal.id, tipo: "bacha" }),
     listEmpleados({ sucursalId: sucursal.id }),
     listStockBySucursal(sucursal.id),
   ]);
@@ -52,7 +54,8 @@ export default async function RetiroPage({
         <p className="text-sm text-muted-foreground">
           Un producto de venta que se saca para usar en el salón. Baja el stock y
           queda asentado aparte de los ajustes, valuado a costo. No genera gasto:
-          ya se pagó al comprarlo.
+          ya se pagó al comprarlo. Si se abre para la bacha, elegí a qué insumo
+          de bacha se suma y queda todo en un paso.
         </p>
       </header>
       {insumos.length === 0 ? (
@@ -62,6 +65,7 @@ export default async function RetiroPage({
       ) : (
         <RetiroForm
           insumos={insumos}
+          bachas={bachas}
           empleados={empleados}
           sucursal={sucursal}
           stockMap={stockMap}
