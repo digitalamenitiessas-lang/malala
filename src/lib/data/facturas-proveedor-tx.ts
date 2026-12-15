@@ -118,7 +118,13 @@ export async function cargarFacturaTx(
     if (repetido) {
       throw new Error(`Ya existe un producto que se llama "${nombre}". Elegilo de la lista en vez de crearlo.`);
     }
-    const tamanoEnvase = l.nuevo.unidad === "ud" ? 1 : l.nuevo.tamano;
+    // Por unidades: la reventa va de a una; en bacha, lo que trae el paquete.
+    const tamanoEnvase =
+      l.nuevo.unidad === "ud"
+        ? l.nuevo.tipo === "venta"
+          ? 1
+          : Math.max(1, Math.round(l.nuevo.tamano || 1))
+        : l.nuevo.tamano;
     const precioEnvase = plan.precioEnvase[i];
     const id = crypto.randomUUID();
     await tx.insert(insumosTable).values({

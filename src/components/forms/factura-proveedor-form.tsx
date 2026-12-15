@@ -364,15 +364,18 @@ function NuevoProducto({
           <option value="ud">unidades</option>
         </select>
       </div>
-      {valor.unidad !== "ud" && (
+      {/* La reventa se cuenta de a una. En bacha, un paquete por unidades
+          también trae varias (microcepillos x 100, guantes x 50): pedido de
+          Lucía el 15/12/2026, para que el stock sume lo que de verdad entra. */}
+      {!(valor.unidad === "ud" && valor.tipo === "venta") && (
         <div className="space-y-1">
           <label className="block text-[10px] uppercase tracking-wider text-muted-foreground">
             Trae ({valor.unidad})
           </label>
           <input
             type="number"
-            min="0.01"
-            step="0.01"
+            min={valor.unidad === "ud" ? "1" : "0.01"}
+            step={valor.unidad === "ud" ? "1" : "0.01"}
             value={valor.tamano || ""}
             onChange={(e) => set({ tamano: Number(e.target.value) })}
             required
@@ -381,7 +384,11 @@ function NuevoProducto({
         </div>
       )}
       <p className="col-span-full text-[10px] text-muted-foreground">
-        Pongan los ml en el nombre para encontrarlo después.
+        {valor.unidad === "ud"
+          ? valor.tipo === "venta"
+            ? "Se cuenta de a una unidad."
+            : "Trae: cuántas unidades vienen en cada paquete."
+          : "Pongan los ml en el nombre para encontrarlo después."}
         {valor.tipo === "venta" && " El precio de venta se carga después en Catálogo → Insumos."}
         {precioEnvase ? ` Costo: ${formatARS(precioEnvase)} el envase con IVA.` : ""}
       </p>
