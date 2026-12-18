@@ -7,6 +7,7 @@ import { marcarLiquidacionPagada } from "@/lib/data/liquidaciones";
 import type { MedioPago } from "@/lib/types";
 import { formatARS } from "@/lib/utils";
 import { hoyAr } from "@/lib/fecha-ar";
+import { FechaInput } from "@/components/fecha-input";
 
 interface Props {
   liquidacionId: string;
@@ -249,8 +250,7 @@ export function MarcarPagadaForm({
         <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
           Cuándo se pagó
         </label>
-        <input
-          type="date"
+        <FechaInput
           value={fecha}
           max={hoyAr()}
           onChange={(e) => setFecha(e.target.value)}

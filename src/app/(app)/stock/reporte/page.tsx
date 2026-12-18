@@ -13,6 +13,7 @@ import {
   sumarDiasYmd,
 } from "@/lib/fecha-ar";
 import { ReporteStockTabla } from "./tabla";
+import { FechaInput } from "@/components/fecha-input";
 
 export const dynamic = "force-dynamic";
 
@@ -105,8 +106,7 @@ export default async function ReporteStockPage({
         </div>
         <label className="space-y-1 text-sm">
           <span className="block text-xs uppercase tracking-wider text-muted-foreground">Desde</span>
-          <input
-            type="date"
+          <FechaInput
             name="desde"
             defaultValue={desde}
             max={hoy}
@@ -115,8 +115,7 @@ export default async function ReporteStockPage({
         </label>
         <label className="space-y-1 text-sm">
           <span className="block text-xs uppercase tracking-wider text-muted-foreground">Hasta</span>
-          <input
-            type="date"
+          <FechaInput
             name="hasta"
             defaultValue={hasta}
             max={hoy}

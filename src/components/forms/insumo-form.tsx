@@ -12,6 +12,7 @@ import type {
   Sucursal,
 } from "@/lib/types";
 import type { ActionResult } from "@/lib/data/_helpers";
+import { FechaInput } from "@/components/fecha-input";
 
 interface Props {
   insumo?: Insumo;
@@ -300,8 +301,7 @@ export function InsumoForm({
                       <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
                         Fecha
                       </label>
-                      <input
-                        type="date"
+                      <FechaInput
                         name="compra_fecha"
                         defaultValue={todayYMD()}
                         className="w-full px-3 py-2 border border-border rounded-md bg-card text-sm focus:outline-none focus:ring-2 focus:ring-ring"

@@ -12,6 +12,7 @@ import { TransferenciaForm } from "@/components/forms/transferencia-form";
 import { AnularIngresoManual } from "@/components/forms/anular-ingreso-manual";
 import { finDeDiaArISO, hoyAr, inicioDeDiaArISO } from "@/lib/fecha-ar";
 import { formatDateTime } from "@/lib/utils";
+import { FechaInput } from "@/components/fecha-input";
 
 export const dynamic = "force-dynamic";
 
@@ -305,9 +306,8 @@ export default async function BancosPage({ searchParams }: PageProps) {
             >
               Desde
             </label>
-            <input
+            <FechaInput
               id="mov-desde"
-              type="date"
               name="desde"
               defaultValue={desde}
               max={hoyAr()}
@@ -321,9 +321,8 @@ export default async function BancosPage({ searchParams }: PageProps) {
             >
               Hasta
             </label>
-            <input
+            <FechaInput
               id="mov-hasta"
-              type="date"
               name="hasta"
               defaultValue={hasta}
               max={hoyAr()}

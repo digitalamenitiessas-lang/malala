@@ -9,6 +9,7 @@ import { LoadingButton } from "@/components/forms/field";
 import { formatARS, formatDate } from "@/lib/utils";
 import { registrarDescuento, revertirDescuento } from "@/lib/data/descuentos";
 import type { Descuento } from "@/lib/types";
+import { FechaInput } from "@/components/fecha-input";
 
 interface Props {
   empleadoId: string;
@@ -163,9 +164,8 @@ export function DescuentosPanel({ empleadoId, descuentos }: Props) {
             >
               Cuándo se generó (opcional)
             </label>
-            <input
+            <FechaInput
               id="descuento-fecha"
-              type="date"
               value={fecha}
               max={hoyAr()}
               onChange={(e) => setFecha(e.currentTarget.value)}
@@ -182,9 +182,8 @@ export function DescuentosPanel({ empleadoId, descuentos }: Props) {
             >
               Cuándo se le descuenta (opcional)
             </label>
-            <input
+            <FechaInput
               id="descuento-fecha-descuento"
-              type="date"
               value={fechaDescuento}
               onChange={(e) => setFechaDescuento(e.currentTarget.value)}
               className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"

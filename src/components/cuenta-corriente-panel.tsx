@@ -28,6 +28,7 @@ import type {
   MedioPago,
   MovimientoCc,
 } from "@/lib/types";
+import { FechaInput } from "@/components/fecha-input";
 
 interface Props {
   cliente: Cliente;
@@ -358,9 +359,8 @@ export function CuentaCorrientePanel({
                 >
                   Cuándo la entregó (opcional)
                 </label>
-                <input
+                <FechaInput
                   id="cc-fecha"
-                  type="date"
                   value={fechaPago}
                   max={hoyAr()}
                   onChange={(e) => setFechaPago(e.currentTarget.value)}

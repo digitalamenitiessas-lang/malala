@@ -14,6 +14,7 @@ import {
 } from "@/lib/data/viaticos";
 import { hoyAr } from "@/lib/fecha-ar";
 import type { MedioPago } from "@/lib/types";
+import { FechaInput } from "@/components/fecha-input";
 
 interface Props {
   empleadoId: string;
@@ -284,9 +285,8 @@ export function ViaticosPanel({
               {/* Sin tope superior a propósito: las encargadas arman la
                   liquidación desde el principio de la semana y necesitan dejar
                   cargados los días que todavía no pasaron. */}
-              <input
+              <FechaInput
                 id="viatico-fecha"
-                type="date"
                 value={fecha}
                 onChange={(e) => setFecha(e.target.value)}
                 className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
@@ -305,9 +305,8 @@ export function ViaticosPanel({
                 >
                   Hasta
                 </label>
-                <input
+                <FechaInput
                   id="viatico-hasta"
-                  type="date"
                   value={hastaFecha}
                   min={fecha}
                   onChange={(e) => setHastaFecha(e.target.value)}

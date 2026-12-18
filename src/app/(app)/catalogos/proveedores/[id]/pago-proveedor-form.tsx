@@ -8,6 +8,7 @@ import { registrarPagoProveedor } from "@/lib/data/proveedores";
 import { hoyAr } from "@/lib/fecha-ar";
 import { formatARS } from "@/lib/utils";
 import type { MedioPago, Sucursal } from "@/lib/types";
+import { FechaInput } from "@/components/fecha-input";
 
 /**
  * Pago a cuenta de un proveedor.
@@ -136,8 +137,7 @@ export function PagoProveedorForm({
           <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Día (opcional)
           </label>
-          <input
-            type="date"
+          <FechaInput
             value={fecha}
             max={hoyAr()}
             onChange={(e) => setFecha(e.target.value)}

@@ -11,6 +11,7 @@ import { ReabrirAperturaButton } from "./reabrir-apertura-button";
 import { formatARS } from "@/lib/utils";
 import { formatYmdAr, hoyAr } from "@/lib/fecha-ar";
 import { esAdmin } from "@/lib/auth/access";
+import { FechaInput } from "@/components/fecha-input";
 
 function todayYMD(): string {
   return hoyAr();
@@ -67,10 +68,9 @@ export default async function AperturaCajaPage({
             >
               Abrir otro día
             </label>
-            <input
+            <FechaInput
               id="fecha"
               name="fecha"
-              type="date"
               defaultValue={fecha}
               max={todayYMD()}
               className="rounded-md border border-border bg-card px-3 py-1.5 text-sm"

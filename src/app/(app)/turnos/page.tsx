@@ -28,6 +28,7 @@ import { DailyTimelineView } from "./daily-timeline-view";
 import { WeeklyView } from "./weekly-view";
 import { MonthlyView } from "./monthly-view";
 import { esAdmin } from "@/lib/auth/access";
+import { FechaInput } from "@/components/fecha-input";
 
 interface SearchParams {
   fecha?: string;
@@ -523,9 +524,8 @@ export default async function TurnosPage({
                     <div className="grid gap-3 sm:grid-cols-2">
                       <label className="block space-y-1 text-sm">
                         <span className="text-stone-700">Fecha</span>
-                        <input
+                        <FechaInput
                           name="fecha_turno"
-                          type="date"
                           defaultValue={turnoSeleccionado.fecha_turno}
                           className="w-full rounded-xl border border-border bg-card px-3 py-2.5"
                         />

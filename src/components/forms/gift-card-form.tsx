@@ -8,6 +8,7 @@ import { formatARS } from "@/lib/utils";
 import type { Cliente, CuentaBancaria, MedioPago } from "@/lib/types";
 import type { ActionResult } from "@/lib/data/_helpers";
 import { hoyAr, sumarDiasYmd } from "@/lib/fecha-ar";
+import { FechaInput } from "@/components/fecha-input";
 
 interface Props {
   sucursalId: string;
@@ -236,10 +237,9 @@ export function GiftCardForm({
                 >
                   Cuándo se vendió (opcional)
                 </label>
-                <input
+                <FechaInput
                   id="fecha_venta"
                   name="fecha_venta"
-                  type="date"
                   max={hoyAr()}
                   value={fechaVenta}
                   onChange={(e) => setFechaVenta(e.currentTarget.value)}
@@ -289,10 +289,9 @@ export function GiftCardForm({
                       Es de hoy
                     </button>
                   </div>
-                  <input
+                  <FechaInput
                     id="fecha_venta"
                     name="fecha_venta"
-                    type="date"
                     value={fechaVenta}
                     max={hoyAr()}
                     min={sumarDiasYmd(hoyAr(), -60)}
@@ -436,8 +435,7 @@ export function GiftCardForm({
                     <span className="w-16 shrink-0 text-xs text-muted-foreground">
                       Cuota {i + 1}
                     </span>
-                    <input
-                      type="date"
+                    <FechaInput
                       value={f}
                       onChange={(e) => {
                         const next = [...cuotas];

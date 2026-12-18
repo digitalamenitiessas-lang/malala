@@ -33,6 +33,7 @@ import { ClienteCombobox } from "@/components/forms/cliente-combobox";
 import { expandirLineas } from "@/lib/ventas/reparto-comision";
 import { sumarDiasYmd } from "@/lib/fecha-ar";
 import type { TinturaElegible } from "@/lib/ventas/tinturas";
+import { FechaInput } from "@/components/fecha-input";
 
 type LineaServicioForm = {
   tempId: string;
@@ -1105,8 +1106,7 @@ export function NuevaVentaForm({
                 Es de hoy
               </button>
             </div>
-            <input
-              type="date"
+            <FechaInput
               value={fechaVenta}
               max={hoyAr()}
               min={sumarDiasYmd(hoyAr(), -60)}

@@ -8,6 +8,7 @@ import {
 } from "@/lib/data/turnos-publico";
 import type { SlotDisponible } from "@/lib/turnos-helpers";
 import { hoyAr } from "@/lib/fecha-ar";
+import { FechaInput } from "@/components/fecha-input";
 
 interface Props {
   token: string;
@@ -184,8 +185,7 @@ function ReprogramarForm({
 
       <label className="block text-sm">
         <span className="font-medium text-ink">Nueva fecha</span>
-        <input
-          type="date"
+        <FechaInput
           value={fecha}
           onChange={(e) => setFecha(e.target.value)}
           min={hoyAr()}

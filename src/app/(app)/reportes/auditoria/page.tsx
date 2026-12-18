@@ -14,6 +14,7 @@ import { listUsuariosApp } from "@/lib/data/usuarios";
 import { formatARS, formatDateTime } from "@/lib/utils";
 import { getAnalyticsSnapshot } from "@/lib/data/analytics";
 import { esAdmin } from "@/lib/auth/access";
+import { FechaInput } from "@/components/fecha-input";
 
 interface SearchParams {
   rango?: "hoy" | "semana" | "mes" | "todo";
@@ -215,8 +216,7 @@ export default async function ReportesPage({
           <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Desde
           </label>
-          <input
-            type="date"
+          <FechaInput
             name="desde"
             defaultValue={sp.desde ?? ""}
             max={sp.hasta || undefined}
@@ -227,8 +227,7 @@ export default async function ReportesPage({
           <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Hasta
           </label>
-          <input
-            type="date"
+          <FechaInput
             name="hasta"
             defaultValue={sp.hasta ?? ""}
             min={sp.desde || undefined}

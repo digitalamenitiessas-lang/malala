@@ -13,6 +13,7 @@ import type { Empleado, Sucursal } from "@/lib/types";
 import { formatARS } from "@/lib/utils";
 import { calcularLiquidacion } from "@/lib/liquidacion-formula";
 import { ObservacionEditable } from "@/components/forms/observacion-editable";
+import { FechaInput } from "@/components/fecha-input";
 
 /** Lo que entra en esta liquidación pero es de un período anterior. */
 function MarcaAnterior() {
@@ -307,8 +308,7 @@ export function NuevaLiquidacionForm({
             <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Desde
             </label>
-            <input
-              type="date"
+            <FechaInput
               value={desde}
               max={hasta}
               onChange={(e) => {
@@ -322,8 +322,7 @@ export function NuevaLiquidacionForm({
             <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Hasta
             </label>
-            <input
-              type="date"
+            <FechaInput
               value={hasta}
               min={desde}
               max={todayYMD()}

@@ -59,9 +59,10 @@ export function DateSelector({ fecha, vista = "diaria" }: { fecha: string; vista
       </Link>
 
       <div className="relative flex items-center">
+        {/* Solo abre el calendario: la fecha se muestra en el botón, en castellano. */}
         <input
-          ref={inputRef}
           type="date"
+          ref={inputRef}
           value={fecha}
           onChange={handleDateChange}
           className="absolute inset-0 w-full h-full opacity-0 pointer-events-none"

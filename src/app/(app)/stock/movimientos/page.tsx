@@ -5,6 +5,7 @@ import { getActiveSucursal, requireUser } from "@/lib/auth/session";
 import { finDeDiaArISO, inicioDeDiaArISO } from "@/lib/fecha-ar";
 import type { TipoMovimientoStock } from "@/lib/types";
 import { UBICACION_LABEL } from "@/lib/stock-ubicacion";
+import { FechaInput } from "@/components/fecha-input";
 
 const TIPO_LABEL: Record<string, string> = {
   compra: "Compra",
@@ -117,8 +118,7 @@ export default async function MovimientosPage({
           <span className="block text-xs uppercase tracking-wider text-muted-foreground">
             Desde
           </span>
-          <input
-            type="date"
+          <FechaInput
             name="desde"
             defaultValue={desde}
             className="rounded-xl border border-border bg-card px-3 py-2"
@@ -128,8 +128,7 @@ export default async function MovimientosPage({
           <span className="block text-xs uppercase tracking-wider text-muted-foreground">
             Hasta
           </span>
-          <input
-            type="date"
+          <FechaInput
             name="hasta"
             defaultValue={hasta}
             className="rounded-xl border border-border bg-card px-3 py-2"

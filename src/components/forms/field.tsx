@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CurrencyInput } from "./currency-input";
+import { FechaInput } from "@/components/fecha-input";
 
 interface FieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -28,16 +29,31 @@ export function Field({
       >
         {label}
       </label>
-      <input
-        id={name}
-        name={name}
-        {...rest}
-        className={cn(
-          "w-full rounded-md border border-border bg-card px-3 py-2 text-sm",
-          "focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring",
-          className,
-        )}
-      />
+      {rest.type === "date" ? (
+        // La fecha nativa se ve en el orden del idioma del navegador (12-18 en
+        // vez de 18/12): esta se ve siempre día/mes/año.
+        <FechaInput
+          id={name}
+          name={name}
+          {...rest}
+          className={cn(
+            "w-full rounded-md border border-border bg-card px-3 py-2 text-sm",
+            "focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring",
+            className,
+          )}
+        />
+      ) : (
+        <input
+          id={name}
+          name={name}
+          {...rest}
+          className={cn(
+            "w-full rounded-md border border-border bg-card px-3 py-2 text-sm",
+            "focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring",
+            className,
+          )}
+        />
+      )}
       {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
       {error && <p className="text-xs text-destructive">{error.join(", ")}</p>}
     </div>

@@ -5,6 +5,7 @@ import { Plus, CheckCircle2, AlertCircle } from "lucide-react";
 import { useActionStateFeedback } from "@/components/feedback/action-feedback";
 import { LoadingButton } from "@/components/forms/field";
 import { createAdminTurnoAction } from "@/lib/data/turnos-actions";
+import { FechaInput } from "@/components/fecha-input";
 
 export function QuickAddForm({
   sucursalId,
@@ -120,9 +121,8 @@ export function QuickAddForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block space-y-1 text-sm">
             <span className="text-stone-700">Fecha</span>
-            <input
+            <FechaInput
               name="fecha_turno"
-              type="date"
               defaultValue={fecha}
               required
               className="w-full rounded-xl border border-border bg-card px-3 py-2.5"

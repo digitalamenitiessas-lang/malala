@@ -7,6 +7,7 @@ import { CurrencyInput } from "./currency-input";
 import { registrarIngresoManual } from "@/lib/data/cuentas-bancarias";
 import { hoyAr } from "@/lib/fecha-ar";
 import type { CuentaBancaria, Sucursal } from "@/lib/types";
+import { FechaInput } from "@/components/fecha-input";
 
 /**
  * Plata que entra y no es una venta.
@@ -118,8 +119,7 @@ export function IngresoManualForm({
         <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
           Día (opcional)
         </label>
-        <input
-          type="date"
+        <FechaInput
           value={fecha}
           max={hoyAr()}
           onChange={(e) => setFecha(e.target.value)}

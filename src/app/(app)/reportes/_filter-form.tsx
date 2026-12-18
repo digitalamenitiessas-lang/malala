@@ -4,6 +4,7 @@
  */
 import type { Empleado, Sucursal } from "@/lib/types";
 import type { ReporteFiltros } from "./_filters";
+import { FechaInput } from "@/components/fecha-input";
 
 interface Props {
   action: string; // ruta a la que GET
@@ -32,8 +33,7 @@ export function ReporteFiltroForm({
         <span className="text-xs uppercase tracking-wider text-muted-foreground">
           Desde
         </span>
-        <input
-          type="date"
+        <FechaInput
           name="desde"
           defaultValue={filtros.desde}
           className="w-full px-3 py-2 border border-border rounded-md bg-card text-sm"
@@ -43,8 +43,7 @@ export function ReporteFiltroForm({
         <span className="text-xs uppercase tracking-wider text-muted-foreground">
           Hasta
         </span>
-        <input
-          type="date"
+        <FechaInput
           name="hasta"
           defaultValue={filtros.hasta}
           className="w-full px-3 py-2 border border-border rounded-md bg-card text-sm"

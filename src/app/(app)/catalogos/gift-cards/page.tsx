@@ -13,6 +13,7 @@ import {
 } from "@/lib/gift-card-estado";
 import { formatARS } from "@/lib/utils";
 import { GiftCardsSearch } from "./gift-cards-search";
+import { FechaInput } from "@/components/fecha-input";
 
 export default async function GiftCardsPage({
   searchParams,
@@ -154,9 +155,8 @@ export default async function GiftCardsPage({
           >
             Vendidas desde
           </label>
-          <input
+          <FechaInput
             id="gc-desde"
-            type="date"
             name="desde"
             defaultValue={desde}
             max={hoy}
@@ -170,9 +170,8 @@ export default async function GiftCardsPage({
           >
             Hasta
           </label>
-          <input
+          <FechaInput
             id="gc-hasta"
-            type="date"
             name="hasta"
             defaultValue={hasta}
             max={hoy}

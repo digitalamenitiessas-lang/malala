@@ -9,6 +9,7 @@ import { LoadingButton } from "@/components/forms/field";
 import { formatARS, formatDate } from "@/lib/utils";
 import { registrarAnticipo, revertirAnticipo } from "@/lib/data/anticipos";
 import type { Anticipo, CuentaBancaria, MedioPago } from "@/lib/types";
+import { FechaInput } from "@/components/fecha-input";
 
 interface Props {
   empleadoId: string;
@@ -242,9 +243,8 @@ export function AnticiposPanel({
             >
               Cuándo se lo diste (opcional)
             </label>
-            <input
+            <FechaInput
               id="anticipo-fecha"
-              type="date"
               value={fecha}
               max={hoyAr()}
               onChange={(e) => setFecha(e.currentTarget.value)}
@@ -264,9 +264,8 @@ export function AnticiposPanel({
             >
               Cuándo se le descuenta (opcional)
             </label>
-            <input
+            <FechaInput
               id="anticipo-fecha-descuento"
-              type="date"
               value={fechaDescuento}
               onChange={(e) => setFechaDescuento(e.currentTarget.value)}
               className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"

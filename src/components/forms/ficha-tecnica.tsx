@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { Trash2, FileText, Plus } from "lucide-react";
 import { useActionStateFeedback } from "@/components/feedback/action-feedback";
 import { LoadingButton } from "./field";
+import { FechaInput } from "@/components/fecha-input";
 import type { Cliente, FichaRegistro } from "@/lib/types";
 import type { ActionResult } from "@/lib/data/_helpers";
 import { hoyAr } from "@/lib/fecha-ar";
@@ -208,13 +209,17 @@ function Campo({
       <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
         {label}
       </label>
-      <input
-        name={name}
-        type={type}
-        defaultValue={defaultValue}
-        placeholder={placeholder}
-        className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-      />
+      {type === "date" ? (
+        <FechaInput name={name} defaultValue={defaultValue} className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+      ) : (
+        <input
+          name={name}
+          type={type}
+          defaultValue={defaultValue}
+          placeholder={placeholder}
+          className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        />
+      )}
     </div>
   );
 }

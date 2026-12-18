@@ -16,6 +16,7 @@ import type { Insumo, MedioPago, Proveedor, Sucursal } from "@/lib/types";
 import { registrarCompraInsumo } from "@/lib/data/insumos";
 import type { CreateEgresoResult } from "@/lib/data/egresos";
 import { formatARS } from "@/lib/utils";
+import { FechaInput } from "@/components/fecha-input";
 
 interface DatosCompra {
   /**
@@ -229,8 +230,7 @@ function CompraInsumoDialog({
               <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Fecha
               </label>
-              <input
-                type="date"
+              <FechaInput
                 name="fecha"
                 defaultValue={todayYMD()}
                 required
