@@ -43,11 +43,14 @@ export function BuscadorServicio({
   value,
   onChange,
   placeholder = "— Servicio —",
+  cosa = "servicio",
 }: {
   servicios: OpcionServicio[];
   value: string;
   onChange: (id: string) => void;
   placeholder?: string;
+  /** Qué se elige, para los textos: "servicio" o "producto". */
+  cosa?: string;
 }) {
   const elegido = servicios.find((s) => s.id === value);
   const [abierto, setAbierto] = useState(false);
@@ -119,7 +122,7 @@ export function BuscadorServicio({
           <button
             type="button"
             onClick={() => elegir("")}
-            aria-label="Quitar servicio"
+            aria-label={`Quitar ${cosa}`}
             className="shrink-0 text-muted-foreground hover:text-foreground"
           >
             <X className="h-3.5 w-3.5 stroke-[1.5]" />
@@ -133,7 +136,7 @@ export function BuscadorServicio({
         <ul className="absolute z-30 mt-1 max-h-64 w-full overflow-auto rounded-md border border-border bg-card shadow-lg">
           {filtrados.length === 0 ? (
             <li className="px-3 py-2 text-xs text-muted-foreground">
-              Ningún servicio con “{consulta}”.
+              Ningún {cosa} con “{consulta}”.
             </li>
           ) : (
             filtrados.map((s, i) => (

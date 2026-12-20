@@ -2732,22 +2732,24 @@ function LineaProductoRow({
         </span>
       </div>
       <div className="col-span-12 sm:col-span-4">
-        <select
-          value={linea.insumo_id}
-          onChange={(e) => onProducto(e.target.value)}
-          className="w-full px-2 py-1.5 border border-border rounded-md bg-card text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-        >
-          <option value="">— Producto —</option>
-          {productos.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.nombre}
-              {p.precio_venta != null ? ` · ${formatARS(p.precio_venta)}` : ""}
-              {p.precio_venta_efectivo != null
+        {/* Buscador en vez de lista: son cientos de productos (joyas con
+            código) y Centro pidió el 19/12 "un buscador así no estamos tanto
+            tiempo buscando". */}
+        <BuscadorServicio
+          servicios={productos.map((p) => ({
+            id: p.id,
+            nombre:
+              p.nombre +
+              (p.precio_venta != null ? ` · ${formatARS(p.precio_venta)}` : "") +
+              (p.precio_venta_efectivo != null
                 ? ` / ${formatARS(p.precio_venta_efectivo)} ef.`
-                : ""}
-            </option>
-          ))}
-        </select>
+                : ""),
+          }))}
+          value={linea.insumo_id}
+          onChange={onProducto}
+          placeholder="— Producto —"
+          cosa="producto"
+        />
       </div>
       <div className="col-span-4 sm:col-span-2">
         <input
