@@ -108,6 +108,12 @@ export const ingresoSchema = z
       .nullish()
       .transform((s) => (s ? s : undefined)),
     valor3: z.coerce.number().optional(),
+    /**
+     * Pago mixto: qué parte del ticket se pagó a precio de efectivo (0 a 1).
+     * Sólo la usa la comisión de las promos (ver lib/ventas/pago-mixto); los
+     * precios de cada línea ya vienen calculados.
+     */
+    fraccion_efectivo: z.coerce.number().min(0).max(1).optional(),
     mp3_cuenta_id: z
       .string()
       .nullish()
@@ -255,6 +261,7 @@ export function ingresoDesdeFormData(
     mp3_cuenta_id: formData.get("mp3_cuenta_id"),
     fecha: formData.get("fecha"),
     cotizacion: formData.get("cotizacion"),
+    fraccion_efectivo: formData.get("fraccion_efectivo") || undefined,
     gift_card_1_id: formData.get("gift_card_1_id"),
     gift_card_2_id: formData.get("gift_card_2_id"),
     gift_card_3_id: formData.get("gift_card_3_id"),

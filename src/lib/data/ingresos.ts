@@ -1,5 +1,6 @@
 "use server";
 
+import { factorPromoConPagoMixto } from "@/lib/ventas/pago-mixto";
 import { and, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/db/client/postgres";
@@ -801,7 +802,14 @@ export async function createIngreso(
       esDePromo: !!linea.promo_servicio_id,
       factorPromoLista:
         linea.promo_servicio_id && linea.precio_tipo === "lista"
-          ? factorPromoListaById.get(linea.promo_servicio_id)
+          ? (() => {
+              const factor = factorPromoListaById.get(linea.promo_servicio_id);
+              // Pago mixto: parte se cobró a efectivo, así que lo cobrado ya
+              // está más cerca del precio en efectivo.
+              return factor != null && data.fraccion_efectivo
+                ? factorPromoConPagoMixto(factor, data.fraccion_efectivo)
+                : factor;
+            })()
           : undefined,
       comisionPct: linea.comision_pct,
       soportaDescuento: linea.soporta_descuento && !motivoIgnoraDescuento,

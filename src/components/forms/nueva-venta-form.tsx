@@ -34,6 +34,11 @@ import { expandirLineas } from "@/lib/ventas/reparto-comision";
 import { sumarDiasYmd } from "@/lib/fecha-ar";
 import type { TinturaElegible } from "@/lib/ventas/tinturas";
 import { FechaInput } from "@/components/fecha-input";
+import {
+  factorPromoConPagoMixto,
+  fraccionEfectivo,
+  precioMixto,
+} from "@/lib/ventas/pago-mixto";
 
 type LineaServicioForm = {
   tempId: string;
@@ -349,6 +354,12 @@ export function NuevaVentaForm({
   const [mp3Id, setMp3Id] = useState("");
   const [valor3, setValor3] = useState<number>(0);
   const [mp3CuentaId, setMp3CuentaId] = useState("");
+  /**
+   * Pago mixto: lo del Medio 1 (efectivo o transferencia) se cobra a precio de
+   * efectivo y lo del Medio 2 (tarjeta) a precio de lista. Ver
+   * lib/ventas/pago-mixto.
+   */
+  const [pagoMixto, setPagoMixto] = useState(false);
 
   // Qué tarjeta se canjea en cada tramo, cuando el medio es GIFT.
   // Cotización del día, la carga quien cobra. El salón la toma del tipo de
@@ -379,7 +390,97 @@ export function NuevaVentaForm({
   //
   // Sobre las líneas YA partidas: una línea con reparto son dos a la hora de
   // calcular plata, y de acá en más nadie se tiene que acordar de eso.
-  const lineasCalc = expandirLineas(lineas);
+  //
+  // Con pago mixto el precio de cada línea no es ni el de lista ni el de
+  // efectivo: sale de cuánto se paga en efectivo. Se calcula acá y las líneas
+  // guardadas no se tocan, así al quitar el pago mixto vuelven a lo que eran.
+  const preciosRef = new Map<string, { lista: number; efectivo: number }>();
+  {
+    // Las promos reparten su precio entre los servicios del combo; se toman los
+    // dos repartos, el de lista y el de efectivo, igual que al cambiar el botón.
+    const repartos = new Map<
+      string,
+      {
+        lista: { servicio_id: string; precio: number }[];
+        efectivo: { servicio_id: string; precio: number }[];
+      }
+    >();
+    for (const l of lineas) {
+      if (l.tipo === "producto") {
+        const p = productos.find((x) => x.id === l.insumo_id);
+        if (p && p.precio_venta != null) {
+          preciosRef.set(l.tempId, {
+            lista: precioProducto(p, "lista"),
+            efectivo: precioProducto(p, "efectivo"),
+          });
+        }
+        continue;
+      }
+      if (l.promo_servicio_id) {
+        const promo = promociones.find((p) => p.id === l.promo_servicio_id);
+        if (!promo) continue;
+        const clave = `${l.promo_servicio_id}|${l.promo_grupo ?? ""}`;
+        let r = repartos.get(clave);
+        if (!r) {
+          r = {
+            lista: preciosPromo(promo, "lista"),
+            efectivo: preciosPromo(promo, "efectivo"),
+          };
+          repartos.set(clave, r);
+        }
+        const i = r.lista.findIndex((p) => p.servicio_id === l.servicio_id);
+        const j = r.efectivo.findIndex((p) => p.servicio_id === l.servicio_id);
+        if (i < 0 || j < 0) continue;
+        const [pl] = r.lista.splice(i, 1);
+        const [pe] = r.efectivo.splice(j, 1);
+        preciosRef.set(l.tempId, { lista: pl.precio, efectivo: pe.precio });
+        continue;
+      }
+      const s = servicios.find((x) => x.id === l.servicio_id);
+      if (s) {
+        preciosRef.set(l.tempId, {
+          lista: s.precio_lista,
+          efectivo: s.precio_efectivo > 0 ? s.precio_efectivo : s.precio_lista,
+        });
+      }
+    }
+  }
+  const refDe = (l: LineaForm) =>
+    preciosRef.get(l.tempId) ?? {
+      lista: Number(l.precio) || 0,
+      efectivo: Number(l.precio) || 0,
+    };
+  const sumaA = (tipo: "lista" | "efectivo") =>
+    lineas.reduce((acc, l) => {
+      const r = refDe(l);
+      const unit = tipo === "lista" ? r.lista : Math.min(r.efectivo, r.lista);
+      return acc + unit * (Number(l.cantidad) || 0);
+    }, 0);
+  const totalAListaRef = sumaA("lista");
+  const totalAEfectivoRef = sumaA("efectivo");
+  // Sólo tiene sentido ofrecerlo si algo del ticket es más barato en efectivo.
+  const hayPrecioEfectivo = totalAListaRef - totalAEfectivoRef > 0.5;
+  // Lo que pagaría todo en efectivo, ya con el descuento del ticket.
+  const totalEfectivoNeto = Math.max(
+    0,
+    descTipo === "pct"
+      ? totalAEfectivoRef * (1 - (Number(descValor) || 0) / 100)
+      : totalAEfectivoRef - (Number(descValor) || 0),
+  );
+  const fraccionMixta = pagoMixto
+    ? fraccionEfectivo(Number(valor1) || 0, totalEfectivoNeto)
+    : 0;
+  const lineasVista: LineaForm[] = pagoMixto
+    ? lineas.map((l) => {
+        const r = refDe(l);
+        return {
+          ...l,
+          precio_tipo: "lista",
+          precio: precioMixto(r.lista, r.efectivo, fraccionMixta),
+        } as LineaForm;
+      })
+    : lineas;
+  const lineasCalc = expandirLineas(lineasVista);
   const subtotal = lineasCalc.reduce((acc, l) => acc + subtotalLinea(l), 0);
   const descMonto =
     descTipo === "pct"
@@ -429,7 +530,10 @@ export function NuevaVentaForm({
         s?.precio_efectivo != null ? s.precio_efectivo * cant : undefined,
       esDePromo: !!l.promo_servicio_id,
       factorPromoLista: promo
-        ? factorEfectivoSobreLista(promo.precio_efectivo, promo.precio_lista)
+        ? factorPromoConPagoMixto(
+            factorEfectivoSobreLista(promo.precio_efectivo, promo.precio_lista),
+            fraccionMixta,
+          )
         : undefined,
       soportaDescuento: l.soporta_descuento,
     });
@@ -532,7 +636,7 @@ export function NuevaVentaForm({
   const motivoFalta = descMonto > 0 && !descMotivoId;
 
   // Aviso (no bloquea): descuento manual + línea a precio efectivo = 20% + otro descuento.
-  const hayLineaEfectivo = lineas.some((l) => l.precio_tipo === "efectivo");
+  const hayLineaEfectivo = lineasVista.some((l) => l.precio_tipo === "efectivo");
   const avisoDobleDescuento = descMonto > 0 && hayLineaEfectivo;
 
   // Advertencia (no bloquea): promos en el carrito fuera de franja o vencidas.
@@ -602,6 +706,59 @@ export function NuevaVentaForm({
     }, 0);
     return () => window.clearTimeout(timeoutId);
   }, [mp2Id, mp3Id, total, valor1, valor2]);
+
+  // ----- Pago mixto y saldo a favor -----
+  const medioTarjeta =
+    mediosNormales.find((m) => m.codigo === "TARJ") ??
+    mediosNormales.find((m) => /cr[eé]dito/i.test(m.nombre));
+
+  function activarPagoMixto() {
+    if (!medioTarjeta) return;
+    // El Medio 1 es lo que paga a precio de efectivo: no puede ser la tarjeta,
+    // ni la cuenta corriente o una gift card.
+    if (mp1Id === medioTarjeta.id || mp1EsCc || mp1EsGift || !mp1Id) {
+      setMp1Id(medioPorDefecto(efectivo, mediosNormales));
+      setGiftCard1Id("");
+    }
+    setMp2Id(medioTarjeta.id);
+    setGiftCard2Id("");
+    quitarMedio3();
+    setValor1(0);
+    setPagoMixto(true);
+  }
+
+  function quitarPagoMixto() {
+    setPagoMixto(false);
+    setMp2Id("");
+    setValor2(0);
+    setGiftCard2Id("");
+  }
+
+  /**
+   * Pone la plata a favor como Medio 1 (CC) y el resto en efectivo.
+   *
+   * YB, 21/12: "No me está dejando usar esa $ a favor que tiene cuando viene a
+   * realizarse el servicio". Se podía, eligiendo CC al final de la lista, pero
+   * el aviso solo lo decía en palabras y nadie lo encontró.
+   */
+  function usarSaldoAFavor() {
+    if (!medioCc) return;
+    setPagoMixto(false);
+    quitarMedio3();
+    setMp1Id(medioCc.id);
+    setGiftCard1Id("");
+    const usar = Math.min(saldoAFavorCliente, total);
+    if (usar >= total - 0.005) {
+      setMp2Id("");
+      setValor2(0);
+      setValor1(total);
+      return;
+    }
+    setMp2Id(medioPorDefecto(efectivo, mediosNormales));
+    setGiftCard2Id("");
+    setValor1(usar);
+    setValor2(total - usar);
+  }
 
   // ----- Helpers de líneas -----
   function updateLinea(idx: number, patch: Partial<LineaForm>) {
@@ -963,6 +1120,7 @@ export function NuevaVentaForm({
     }
     formData.set("fecha", fechaVenta);
     formData.set("cotizacion", usaMonedaExtranjera ? String(cotizacion) : "");
+    formData.set("fraccion_efectivo", pagoMixto ? String(fraccionMixta) : "");
     formData.set("observacion", observacion);
     formData.set("cliente_satisfecho", clienteSatisfecho ? "true" : "false");
     formData.set(
@@ -1186,7 +1344,7 @@ export function NuevaVentaForm({
         </div>
 
         <div className="space-y-2">
-          {lineas.map((l, idx) => (
+          {lineasVista.map((l, idx) => (
             <div
               key={l.tempId}
               className={`bg-card border border-border rounded-md p-3 border-l-4 ${
@@ -1204,6 +1362,7 @@ export function NuevaVentaForm({
                   promoNombre={l.promo_nombre}
                   promo={promociones.find((p) => p.id === l.promo_servicio_id)}
                   locked={!!l.promo_servicio_id}
+                  pagoMixto={pagoMixto}
                   onServicio={(id) => handleServicioChange(idx, id)}
                   onEmpleado={(id) => handleEmpleadoChange(idx, id)}
                   onPrecio={(v) => updateLinea(idx, { precio: v })}
@@ -1225,6 +1384,7 @@ export function NuevaVentaForm({
                 <LineaProductoRow
                   linea={l}
                   productos={productos}
+                  pagoMixto={pagoMixto}
                   onProducto={(id) => handleProductoChange(idx, id)}
                   onCantidad={(v) => updateLinea(idx, { cantidad: v })}
                   onPrecio={(v) => updateLinea(idx, { precio: v })}
@@ -1524,13 +1684,75 @@ export function NuevaVentaForm({
         )}
 
         {saldoAFavorCliente > 0 && (
-          <p className="rounded-md border border-sage-300 bg-sage-50 px-3 py-2 text-xs text-sage-900">
-            <strong>{clienteSel?.nombre}</strong> tiene{" "}
-            <strong className="tabular-nums">
-              {formatARS(saldoAFavorCliente)}
-            </strong>{" "}
-            a favor. Para usarlo, cobrá esa parte con <strong>CC</strong>.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-sage-300 bg-sage-50 px-3 py-2 text-xs text-sage-900">
+            <p>
+              <strong>{clienteSel?.nombre}</strong> tiene{" "}
+              <strong className="tabular-nums">
+                {formatARS(saldoAFavorCliente)}
+              </strong>{" "}
+              a favor.{" "}
+              {usaCc
+                ? "Se usa con la parte cobrada con CC."
+                : "Se usa cobrando esa parte con CC."}
+            </p>
+            {!usaCc && total > 0 && (
+              <button
+                type="button"
+                onClick={usarSaldoAFavor}
+                className="rounded-md bg-ink px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-white hover:bg-ink/90"
+              >
+                Usar saldo a favor
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Pago mixto: parte a precio de efectivo y parte a precio de lista.
+            Pedido por YB el 21/12: antes había que hacer la cuenta a mano. */}
+        {pagoMixto ? (
+          <div className="space-y-1 rounded-md border border-sage-300 bg-sage-50 px-3 py-2 text-xs text-sage-900">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p>
+                <strong>Pago mixto.</strong> En <strong>Valor 1</strong> poné lo
+                que paga en efectivo o transferencia: esa parte va a precio de
+                efectivo. El resto va en el <strong>Medio 2</strong>, a precio
+                de lista.
+              </p>
+              <button
+                type="button"
+                onClick={quitarPagoMixto}
+                className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-ink"
+              >
+                Quitar pago mixto
+              </button>
+            </div>
+            {(Number(valor1) || 0) > 0 && (
+              <p className="tabular-nums">
+                {formatARS(Number(valor1) || 0)} a precio de efectivo +{" "}
+                {formatARS(Number(valor2) || 0)} a precio de lista ={" "}
+                <strong>{formatARS(total)}</strong>
+              </p>
+            )}
+            {(Number(valor1) || 0) > totalEfectivoNeto + 0.5 && (
+              <p className="text-destructive">
+                Con {formatARS(totalEfectivoNeto)} en efectivo ya paga todo: no
+                hace falta pago mixto.
+              </p>
+            )}
+          </div>
+        ) : (
+          hayPrecioEfectivo &&
+          medioTarjeta &&
+          !usaCc &&
+          total > 0 && (
+            <button
+              type="button"
+              onClick={activarPagoMixto}
+              className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-ink"
+            >
+              + Paga una parte en efectivo y otra con tarjeta
+            </button>
+          )
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1702,6 +1924,7 @@ export function NuevaVentaForm({
                 setMp2Id(v);
                 if (!medioGift || v !== medioGift.id) setGiftCard2Id("");
                 if (!v) {
+                  setPagoMixto(false);
                   setValor1(total);
                   setValor2(0);
                   quitarMedio3();
@@ -1735,6 +1958,7 @@ export function NuevaVentaForm({
               <CurrencyInput
                 value={valor2}
                 min={0}
+                disabled={pagoMixto}
                 onChange={(v) => {
                   setValor2(v);
                   // Con Medio 3, la diferencia la absorbe el 3 (ver el effect).
@@ -1785,7 +2009,7 @@ export function NuevaVentaForm({
             (sucursales.medio3_habilitado, ver drizzle/0075).
             Moneda extranjera no se ofrece acá: la cotización es una por
             ticket y la conversión de arriba completa el Medio 1 o el 2. */}
-        {medio3Habilitado && mp2Id && (
+        {medio3Habilitado && mp2Id && !pagoMixto && (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -1934,13 +2158,35 @@ export function NuevaVentaForm({
               className="h-4 w-4 stroke-[1.5] shrink-0 mt-0.5"
               style={{ color: "var(--warning)" }}
             />
-            <p className="text-xs">
-              Se generará una deuda de{" "}
-              <strong className="tabular-nums">{formatARS(montoFiado)}</strong> en
-              la cuenta corriente de{" "}
-              <strong>{clienteSel?.nombre ?? "el cliente"}</strong>. Esta parte no
-              entra a bancos hasta que se salde.
-            </p>
+            {saldoAFavorCliente > 0 ? (
+              <p className="text-xs">
+                Se descuentan{" "}
+                <strong className="tabular-nums">
+                  {formatARS(Math.min(montoFiado, saldoAFavorCliente))}
+                </strong>{" "}
+                del saldo a favor de{" "}
+                <strong>{clienteSel?.nombre ?? "el cliente"}</strong>
+                {montoFiado > saldoAFavorCliente + 0.005 ? (
+                  <>
+                    {" "}y quedan{" "}
+                    <strong className="tabular-nums">
+                      {formatARS(montoFiado - saldoAFavorCliente)}
+                    </strong>{" "}
+                    de deuda en su cuenta corriente.
+                  </>
+                ) : (
+                  "."
+                )}
+              </p>
+            ) : (
+              <p className="text-xs">
+                Se generará una deuda de{" "}
+                <strong className="tabular-nums">{formatARS(montoFiado)}</strong> en
+                la cuenta corriente de{" "}
+                <strong>{clienteSel?.nombre ?? "el cliente"}</strong>. Esta parte no
+                entra a bancos hasta que se salde.
+              </p>
+            )}
           </div>
         )}
       </section>
@@ -2170,6 +2416,7 @@ function LineaServicioRow({
   promoNombre,
   promo,
   locked,
+  pagoMixto = false,
   onServicio,
   onEmpleado,
   onPrecio,
@@ -2191,6 +2438,8 @@ function LineaServicioRow({
   /** La promo de la línea, para ofrecer su precio de lista y de efectivo. */
   promo?: Promocion;
   locked: boolean;
+  /** Con pago mixto el precio lo calcula la venta: no se edita la línea. */
+  pagoMixto?: boolean;
   onServicio: (id: string) => void;
   onEmpleado: (id: string) => void;
   onPrecio: (v: number) => void;
@@ -2273,10 +2522,14 @@ function LineaServicioRow({
           )}
         </div>
         <div className="col-span-6 sm:col-span-2">
-          {locked ? (
+          {locked || pagoMixto ? (
             <div
               className="w-full px-2 py-1.5 text-right tabular-nums border border-border rounded-md bg-cream/40 text-sm"
-              title="El precio lo define la promo"
+              title={
+                pagoMixto
+                  ? "Pago mixto: el precio sale de cuánto paga en efectivo"
+                  : "El precio lo define la promo"
+              }
             >
               {formatARS(linea.precio)}
             </div>
@@ -2383,7 +2636,7 @@ function LineaServicioRow({
 
       {/* En una promo, lista o efectivo cambia el combo entero: los precios
           que se muestran son los del combo, no los de esta línea. */}
-      {locked && promo && (
+      {locked && promo && !pagoMixto && (
         <div className="grid grid-cols-12 gap-2">
           <div className="col-span-12 sm:col-start-3 sm:col-span-6 flex items-center gap-2">
             <span className="text-[10px] uppercase tracking-wider text-muted-foreground whitespace-nowrap">
@@ -2418,7 +2671,7 @@ function LineaServicioRow({
       )}
 
       {/* Controles de precio y comisión por descuento */}
-      {linea.servicio_id && !locked && (
+      {linea.servicio_id && !locked && !pagoMixto && (
         <div className="grid grid-cols-12 gap-2">
           <div className="col-span-12 sm:col-start-3 sm:col-span-4 flex items-center gap-2">
             <span className="text-[10px] uppercase tracking-wider text-muted-foreground whitespace-nowrap">
@@ -2704,8 +2957,11 @@ function LineaProductoRow({
   onComisionPct,
   onRemove,
   removable,
+  pagoMixto = false,
 }: {
   linea: LineaProductoForm;
+  /** Con pago mixto el precio lo calcula la venta: no se edita la línea. */
+  pagoMixto?: boolean;
   productos: Insumo[];
   empleados: Empleado[];
   onProducto: (id: string) => void;
@@ -2769,6 +3025,7 @@ function LineaProductoRow({
           value={linea.precio}
           onChange={onPrecio}
           min={0}
+          disabled={pagoMixto}
           className="w-full px-2 py-1.5 text-right tabular-nums border border-border rounded-md bg-card text-sm focus:outline-none focus:ring-2 focus:ring-ring"
         />
         <p className="text-[10px] text-muted-foreground text-right mt-0.5">
@@ -2794,7 +3051,7 @@ function LineaProductoRow({
 
       {linea.insumo_id && (
         <div className="grid grid-cols-12 gap-2">
-          {dosPrecios && producto && (
+          {dosPrecios && producto && !pagoMixto && (
             <div className="col-span-12 sm:col-start-3 sm:col-span-4 flex items-center gap-2">
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground whitespace-nowrap">
                 Precio
@@ -2830,7 +3087,9 @@ function LineaProductoRow({
               igual y la comisión no existe, que es lo que pasaba siempre. */}
           <div
             className={`col-span-12 flex items-center gap-2 ${
-              dosPrecios ? "sm:col-span-5" : "sm:col-start-3 sm:col-span-9"
+              dosPrecios && !pagoMixto
+                ? "sm:col-span-5"
+                : "sm:col-start-3 sm:col-span-9"
             }`}
           >
             <span className="text-[10px] uppercase tracking-wider text-muted-foreground whitespace-nowrap">
