@@ -6,6 +6,8 @@ import { getActiveSucursal, requireUser } from "@/lib/auth/session";
 import { formatARS } from "@/lib/utils";
 import { ClientesSearch } from "./clientes-search";
 
+const MOSTRAR_SIN_BUSCAR = 100;
+
 export default async function ClientesPage({
   searchParams,
 }: {
@@ -20,6 +22,11 @@ export default async function ClientesPage({
     sucursalId: sucursal?.id,
     q,
   });
+  // Sin búsqueda se muestran los primeros, no los más de mil: la lista entera
+  // pesaba 250 KB y con la conexión del local tardaba varios segundos en
+  // aparecer (Centro, 19/12: "no entra"). Para el resto está el buscador.
+  const visibles = q ? clientes : clientes.slice(0, MOSTRAR_SIN_BUSCAR);
+  const recortado = visibles.length < clientes.length;
 
   return (
     <div className="space-y-8 max-w-5xl">
@@ -70,7 +77,7 @@ export default async function ClientesPage({
                 </td>
               </tr>
             ) : null}
-            {clientes.map((c) => (
+            {visibles.map((c) => (
               <tr key={c.id} className="hover:bg-cream/30">
                 <td className="px-4 py-3 font-medium">{c.nombre}</td>
                 <td className="px-4 py-3 text-muted-foreground tabular-nums">
@@ -115,6 +122,12 @@ export default async function ClientesPage({
           </tbody>
         </table>
       </div>
+      {recortado && (
+        <p className="text-center text-sm text-muted-foreground">
+          Se muestran los primeros {visibles.length} de {clientes.length}.
+          Para encontrar a otra clienta, buscala por nombre o teléfono.
+        </p>
+      )}
     </div>
   );
 }
