@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calcularLiquidacion,
+  cobraHorasExtra,
   resolverPago,
   type ArgsLiquidacion,
 } from "./liquidacion-formula";
@@ -278,6 +279,25 @@ describe("horas extra", () => {
     expect(r.total).toBe(132_000 + 5_180 + 12_000);
     // Fuera de la base: su jornada sigue siendo la misma.
     expect(r.base).toBe(132_000 + 5_180);
+  });
+
+  it("en la mixta se suman a horas, comisión y básico", () => {
+    const r = calcularLiquidacion(
+      args({
+        tipoComision: "mixto",
+        sueldoHoras: 198_000,
+        totalComision: 2_400,
+        sueldoBasico: 50_000,
+        totalHorasExtra: 12_000,
+      }),
+    );
+    expect(r.total).toBe(198_000 + 2_400 + 50_000 + 12_000);
+  });
+
+  it("se anotan a las de sueldo fijo y mixto, no a las de porcentaje", () => {
+    expect(cobraHorasExtra("sueldo_fijo")).toBe(true);
+    expect(cobraHorasExtra("mixto")).toBe(true);
+    expect(cobraHorasExtra("porcentaje")).toBe(false);
   });
 
   it("se pagan aunque en la semana no haya nada más", () => {

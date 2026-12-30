@@ -1,5 +1,5 @@
-# Horas extra (empleadas de sueldo fijo)
-palabras: horas extra, hora extra, se quedó de más, trabajó de más, cubrió un turno, sueldo fijo, encargada, anotar horas, sumar horas, liquidación
+# Horas extra (empleadas de sueldo fijo o mixto)
+palabras: horas extra, hora extra, se quedó de más, trabajó de más, cubrió un turno, sueldo fijo, mixto, encargada, anotar horas, sumar horas, liquidación
 quién: dueño/admin (se carga desde la ficha de la empleada)
 
 Sirve para anotar las horas extra el mismo día que se hacen. Quedan pendientes y se suman solas en la próxima liquidación. Cargarlas no saca plata de la caja: sale cuando se paga la liquidación.
@@ -23,6 +23,6 @@ En el "Historial", tocá "Eliminar" y después "¿Seguro?". Solo se puede si est
 
 ## Ojo con / casos comunes
 - No las sumes también en "Horas trabajadas en el período" ni las cargues como gasto: se pagarían dos veces.
-- El cuadro solo aparece si la empleada tiene "Sueldo fijo" como tipo de comisión. A las demás se les paga lo mayor entre comisión y horas.
+- El cuadro solo aparece si la empleada tiene "Sueldo fijo" o "Mixto" como tipo de comisión. A las demás se les paga lo mayor entre comisión y horas.
 - Si ya entraron en una liquidación, para corregirlas hay que anular esa liquidación: vuelven a quedar pendientes.
 - La ficha de la empleada solo se abre con usuario admin: si sos encargada, pedíselo a un admin.

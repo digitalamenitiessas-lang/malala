@@ -16,7 +16,7 @@ interface Props {
   /** El de la ficha: se propone y se puede cambiar. */
   valorHora: number;
   horasExtra: HorasExtra[];
-  /** Falso si ya no es de sueldo fijo: queda el historial, sin cargar nuevas. */
+  /** Falso si ya no es de sueldo fijo ni mixto: queda el historial, sin cargar nuevas. */
   puedeCargar: boolean;
 }
 

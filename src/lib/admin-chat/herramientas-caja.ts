@@ -216,7 +216,7 @@ export const HERRAMIENTAS_CAJA: Record<string, ToolEntry> = {
     execute: (a) => listHorasExtra(String(a.empleadoId ?? "")),
     def: def(
       "list_horas_extra",
-      "Horas extra de una empleada de sueldo fijo: día, horas, valor de la hora, motivo y si ya entraron en una liquidación.",
+      "Horas extra de una empleada de sueldo fijo o mixto: día, horas, valor de la hora, motivo y si ya entraron en una liquidación.",
       { empleadoId: { type: "string" } },
       ["empleadoId"],
     ),

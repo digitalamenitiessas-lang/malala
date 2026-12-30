@@ -80,6 +80,15 @@ export interface DetalleLiquidacion {
   gana: "comision" | "asegurado" | null;
 }
 
+/**
+ * A quién se le pueden anotar horas extra: a las que cobran sus horas siempre
+ * (sueldo fijo y mixto). A una profesional se le paga lo mayor entre comisión y
+ * horas: sumarle horas aparte sería otra regla, que el salón no definió.
+ */
+export function cobraHorasExtra(tipoComision: TipoComision): boolean {
+  return tipoComision === "sueldo_fijo" || tipoComision === "mixto";
+}
+
 export function calcularLiquidacion(args: ArgsLiquidacion): DetalleLiquidacion {
   const { tipoComision, totalComision, sueldoHoras, sueldoBasico } = args;
 

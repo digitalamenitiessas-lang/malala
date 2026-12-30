@@ -14,7 +14,7 @@ En "Liquidaciones", "Lo que hay que pagar esta semana" muestra lo acumulado por 
 4. Revisá:
    - Comisiones de servicios y productos. Las marcadas "de períodos anteriores" no se habían liquidado y entran ahora.
    - "Horas trabajadas en el período": viene sugerido ("Usar sugerido"); corregilo si hace falta.
-   - "Horas extra (se suman)": las anotadas por día en la ficha (solo sueldo fijo). Ya están en el total, no las agregues en "Horas trabajadas".
+   - "Horas extra (se suman)": las anotadas por día en la ficha (solo sueldo fijo o mixto). Ya están en el total, no las agregues en "Horas trabajadas".
    - "Sueldo básico del período" (solo si tiene básico en la ficha).
    - "Viáticos del período": los "ya entregados" no se pagan de nuevo.
    - "Anticipos del período (se descuentan)" y "Descuentos del período (no salieron de la caja)".

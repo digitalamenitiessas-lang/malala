@@ -15,6 +15,7 @@ import { RESERVAS_PROPIAS } from "@/lib/features";
 import { listAnticipos } from "@/lib/data/anticipos";
 import { listDescuentos } from "@/lib/data/descuentos";
 import { listHorasExtra } from "@/lib/data/horas-extra";
+import { cobraHorasExtra } from "@/lib/liquidacion-formula";
 import { listViaticos } from "@/lib/data/viaticos";
 import {
   crearAccesoEmpleado,
@@ -220,12 +221,12 @@ export default async function EditarEmpleadoPage({
       {/* Sólo sueldo fijo: a las demás se les paga lo mayor entre comisión y
           horas, y ahí una hora extra es otra regla. Si cambió de arreglo, lo ya
           cargado se sigue viendo. */}
-      {(empleado.tipo_comision === "sueldo_fijo" || horasExtra.length > 0) && (
+      {(cobraHorasExtra(empleado.tipo_comision) || horasExtra.length > 0) && (
         <HorasExtraPanel
           empleadoId={empleado.id}
           valorHora={empleado.valor_hora}
           horasExtra={horasExtra}
-          puedeCargar={empleado.tipo_comision === "sueldo_fijo"}
+          puedeCargar={cobraHorasExtra(empleado.tipo_comision)}
         />
       )}
 

@@ -11,6 +11,7 @@ import {
 import { requireUser } from "@/lib/auth/session";
 import { buildAccessScope, isSucursalAllowed } from "@/lib/auth/access";
 import { fieldErrors, requireRole, type ActionResult } from "./_helpers";
+import { cobraHorasExtra } from "@/lib/liquidacion-formula";
 import { horasExtraSchema } from "@/lib/validations/horas-extra";
 import type { HorasExtra } from "@/lib/types";
 
@@ -80,12 +81,10 @@ export async function registrarHorasExtra(
   if (!isSucursalAllowed(buildAccessScope(user), empleado.sucursalId)) {
     return { ok: false, errors: { _: ["Sin acceso a esa sucursal"] } };
   }
-  // A una profesional se le paga lo mayor entre comisión y horas: sumarle
-  // horas aparte sería otra regla, que el salón todavía no definió.
-  if (empleado.tipoComision !== "sueldo_fijo") {
+  if (!cobraHorasExtra(empleado.tipoComision)) {
     return {
       ok: false,
-      errors: { _: ["Las horas extra son para empleadas de sueldo fijo"] },
+      errors: { _: ["Las horas extra son para empleadas de sueldo fijo o mixto"] },
     };
   }
 
