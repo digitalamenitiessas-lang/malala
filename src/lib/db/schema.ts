@@ -1140,6 +1140,8 @@ export const liquidaciones = pgTable(
      * anticipo ya salió del cajón y esto no. Ver drizzle/0064.
      */
     totalDescuentos: doublePrecision("total_descuentos").notNull().default(0),
+    /** Horas extra anotadas por día. Aparte de sueldoHoras, que es su jornada. */
+    totalHorasExtra: doublePrecision("total_horas_extra").notNull().default(0),
     totalPagar: doublePrecision("total_pagar").notNull().default(0),
     /**
      * Lo que de verdad se entrego. Vacio = se pago el total. El salon paga
@@ -1419,6 +1421,39 @@ export const viaticos = pgTable(
       table.fecha,
     ),
     liquidacionIdx: index("viaticos_liquidacion_idx").on(table.liquidacionId),
+  }),
+);
+
+/**
+ * Horas extra de las de sueldo fijo, anotadas el día que se hacen. No mueven
+ * plata: las suma la próxima liquidación. Ver drizzle/0080.
+ */
+export const horasExtra = pgTable(
+  "horas_extra",
+  {
+    id: text("id").primaryKey(),
+    empleadoId: text("empleado_id")
+      .notNull()
+      .references(() => empleados.id),
+    sucursalId: text("sucursal_id")
+      .notNull()
+      .references(() => sucursales.id),
+    fecha: date("fecha").notNull(),
+    horas: doublePrecision("horas").notNull(),
+    /** Copiado de la ficha al cargarlas, y editable. */
+    valorHora: doublePrecision("valor_hora").notNull(),
+    motivo: text("motivo").notNull(),
+    liquidacionId: text("liquidacion_id").references(() => liquidaciones.id),
+    usuarioId: uuid("usuario_id")
+      .notNull()
+      .references(() => profiles.userId),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    empleadoLiqIdx: index("horas_extra_empleado_liq_idx").on(
+      table.empleadoId,
+      table.liquidacionId,
+    ),
   }),
 );
 

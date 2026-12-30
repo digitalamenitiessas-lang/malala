@@ -633,7 +633,9 @@ export interface Liquidacion {
   total_anticipos: number; // anticipos descontados
   /** Cursos, productos: lo que se le cobra sin que haya salido de la caja. */
   total_descuentos: number;
-  total_pagar: number; // comisión + horas + básico + viáticos − anticipos − descuentos + arrastre
+  /** Horas extra anotadas por día. Aparte de sueldo_horas, que es su jornada. */
+  total_horas_extra: number;
+  total_pagar: number; // comisión + horas + horas extra + básico + viáticos − anticipos − descuentos + arrastre
   /** Lo que se entregó. Sin valor = se pagó el total. */
   total_pagado?: number;
   /**
@@ -790,6 +792,20 @@ export interface GiftCardMovimiento {
   ingreso_id?: ID;
   descripcion?: string;
   usuario_id: ID;
+}
+
+/** Horas extra de un día, de una empleada de sueldo fijo. */
+export interface HorasExtra {
+  id: ID;
+  empleado_id: ID;
+  sucursal_id: ID;
+  fecha: string; // YYYY-MM-DD
+  horas: number;
+  valor_hora: number;
+  motivo: string;
+  liquidacion_id?: ID; // sin valor mientras está pendiente de pagar
+  usuario_id: ID;
+  creado_en: string; // ISO
 }
 
 /**

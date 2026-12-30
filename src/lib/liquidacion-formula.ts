@@ -42,6 +42,11 @@ export interface ArgsLiquidacion {
   sueldoBasico: number;
   /** Viáticos del período que todavía no se le entregaron. */
   viaticoAPagar: number;
+  /**
+   * Horas extra anotadas día por día. Van fuera de la base: son plata que se
+   * suma a lo que sea que le toque por su arreglo.
+   */
+  totalHorasExtra?: number;
   /** Adelantos ya cobrados, que se descuentan. */
   totalAnticipos: number;
   /**
@@ -97,7 +102,8 @@ export function calcularLiquidacion(args: ArgsLiquidacion): DetalleLiquidacion {
     gana,
     total:
       base +
-      args.viaticoAPagar -
+      args.viaticoAPagar +
+      (args.totalHorasExtra ?? 0) -
       args.totalAnticipos -
       (args.totalDescuentos ?? 0) +
       (args.arrastre ?? 0),

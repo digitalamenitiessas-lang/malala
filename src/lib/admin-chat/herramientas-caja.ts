@@ -3,6 +3,7 @@ import { getCierreCuentas, getCierreDeFecha, getEstadoCajaDelDia } from "@/lib/d
 import { listCuentas, listMovimientos } from "@/lib/data/cuentas-bancarias";
 import { listViaticos } from "@/lib/data/viaticos";
 import { listDescuentos } from "@/lib/data/descuentos";
+import { listHorasExtra } from "@/lib/data/horas-extra";
 import {
   getGiftCardPorCodigo,
   getPasivoGiftCards,
@@ -204,6 +205,18 @@ export const HERRAMIENTAS_CAJA: Record<string, ToolEntry> = {
     def: def(
       "list_descuentos",
       "Descuentos de una empleada: lo que se le cobra sin que salga plata de la caja (cursos, productos que se llevó), con su concepto y si ya se descontó en una liquidación.",
+      { empleadoId: { type: "string" } },
+      ["empleadoId"],
+    ),
+  },
+
+  list_horas_extra: {
+    roles: GESTION,
+    mode: "read",
+    execute: (a) => listHorasExtra(String(a.empleadoId ?? "")),
+    def: def(
+      "list_horas_extra",
+      "Horas extra de una empleada de sueldo fijo: día, horas, valor de la hora, motivo y si ya entraron en una liquidación.",
       { empleadoId: { type: "string" } },
       ["empleadoId"],
     ),

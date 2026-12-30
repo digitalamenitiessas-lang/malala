@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { AnticiposPanel } from "@/components/anticipos-panel";
 import { DescuentosPanel } from "@/components/descuentos-panel";
+import { HorasExtraPanel } from "@/components/horas-extra-panel";
 import { EditarAgendaProfesional } from "@/components/forms/editar-agenda-profesional";
 import { ServiciosProfesionalForm } from "@/components/forms/servicios-profesional-form";
 import { ViaticosPanel } from "@/components/viaticos-panel";
@@ -13,6 +14,7 @@ import { getActiveSucursal, requireUser } from "@/lib/auth/session";
 import { RESERVAS_PROPIAS } from "@/lib/features";
 import { listAnticipos } from "@/lib/data/anticipos";
 import { listDescuentos } from "@/lib/data/descuentos";
+import { listHorasExtra } from "@/lib/data/horas-extra";
 import { listViaticos } from "@/lib/data/viaticos";
 import {
   crearAccesoEmpleado,
@@ -89,9 +91,10 @@ export default async function EditarEmpleadoPage({
   );
   const sucursal = await getActiveSucursal();
 
-  const [anticipos, descuentos, viaticos, mediosPago, cuentasBanco, acceso, agendas] = await Promise.all([
+  const [anticipos, descuentos, horasExtra, viaticos, mediosPago, cuentasBanco, acceso, agendas] = await Promise.all([
     listAnticipos(id),
     listDescuentos(id),
+    listHorasExtra(id),
     listViaticos({ empleadoId: id }),
     sucursal
       ? listMediosPago({ sucursalId: sucursal.id, soloActivos: true, excluirGiftCard: true })
@@ -213,6 +216,18 @@ export default async function EditarEmpleadoPage({
           pero son cosas distintas: el anticipo ya salió del cajón y el
           descuento no sale nunca. */}
       <DescuentosPanel empleadoId={empleado.id} descuentos={descuentos} />
+
+      {/* Sólo sueldo fijo: a las demás se les paga lo mayor entre comisión y
+          horas, y ahí una hora extra es otra regla. Si cambió de arreglo, lo ya
+          cargado se sigue viendo. */}
+      {(empleado.tipo_comision === "sueldo_fijo" || horasExtra.length > 0) && (
+        <HorasExtraPanel
+          empleadoId={empleado.id}
+          valorHora={empleado.valor_hora}
+          horasExtra={horasExtra}
+          puedeCargar={empleado.tipo_comision === "sueldo_fijo"}
+        />
+      )}
 
       <ViaticosPanel
         empleadoId={empleado.id}

@@ -36,7 +36,7 @@ export default async function LiquidacionDetallePage({
   const data = await getLiquidacion(id);
   if (!data) notFound();
 
-  const { liquidacion, empleado, sucursal, medioPago, lineas, anticipos, descuentos } =
+  const { liquidacion, empleado, sucursal, medioPago, lineas, anticipos, descuentos, horas_extra } =
     data;
   const efectivo = await getEfectivoEsperadoPeriodo({
     sucursalId: liquidacion.sucursal_id,
@@ -140,6 +140,35 @@ export default async function LiquidacionDetallePage({
           )}
         </section>
 
+        {horas_extra.length > 0 && (
+          <section className="bg-card border border-border rounded-md overflow-hidden">
+            <div className="px-5 py-3 border-b border-border bg-cream/40">
+              <h2 className="text-xs uppercase tracking-widest text-muted-foreground">
+                Horas extra
+              </h2>
+            </div>
+            <ul className="divide-y divide-border text-sm">
+              {horas_extra.map((h) => (
+                <li
+                  key={h.id}
+                  className="flex items-center justify-between gap-3 px-4 py-2"
+                >
+                  <span className="min-w-0 text-muted-foreground">
+                    <span className="tabular-nums">
+                      {formatYMD(h.fecha)} · {h.horas.toLocaleString("es-AR")} h ×{" "}
+                      {formatARS(h.valor_hora)}
+                    </span>{" "}
+                    · {h.motivo}
+                  </span>
+                  <span className="shrink-0 tabular-nums">
+                    {formatARS(h.monto)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {/* Qué anticipo y qué curso se le descontó, uno por uno. La
             observación se puede corregir acá aunque ya esté pagada: no cambia
             ningún número. */}
@@ -212,6 +241,12 @@ export default async function LiquidacionDetallePage({
               <KV
                 label={`Sueldo (${liquidacion.horas_trabajadas} h × ${formatARS(liquidacion.valor_hora)})`}
                 value={formatARS(liquidacion.sueldo_horas)}
+              />
+            )}
+            {liquidacion.total_horas_extra > 0 && (
+              <KV
+                label="Horas extra"
+                value={formatARS(liquidacion.total_horas_extra)}
               />
             )}
             {liquidacion.sueldo_basico > 0 && (

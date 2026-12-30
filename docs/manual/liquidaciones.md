@@ -1,5 +1,5 @@
 # Liquidaciones (comisiones y sueldos)
-palabras: liquidación, liquidar, sueldo, semanal, comisiones, pagar a las chicas, horas, asegurado, viáticos, anticipos, descuentos, anular liquidación
+palabras: liquidación, liquidar, sueldo, semanal, comisiones, pagar a las chicas, horas, horas extra, asegurado, viáticos, anticipos, descuentos, anular liquidación
 quién: dueño/admin y encargada crean y pagan; solo dueño/admin anula
 
 Calcula lo que cobra cada empleada en un período y registra el pago.
@@ -14,6 +14,7 @@ En "Liquidaciones", "Lo que hay que pagar esta semana" muestra lo acumulado por 
 4. Revisá:
    - Comisiones de servicios y productos. Las marcadas "de períodos anteriores" no se habían liquidado y entran ahora.
    - "Horas trabajadas en el período": viene sugerido ("Usar sugerido"); corregilo si hace falta.
+   - "Horas extra (se suman)": las anotadas por día en la ficha (solo sueldo fijo). Ya están en el total, no las agregues en "Horas trabajadas".
    - "Sueldo básico del período" (solo si tiene básico en la ficha).
    - "Viáticos del período": los "ya entregados" no se pagan de nuevo.
    - "Anticipos del período (se descuentan)" y "Descuentos del período (no salieron de la caja)".
@@ -28,7 +29,7 @@ En "Liquidaciones", "Lo que hay que pagar esta semana" muestra lo acumulado por 
 5. "Marcar pagada": se crea el gasto en el rubro Sueldos.
 
 ## Anularla
-"Zona de riesgo" → "Anular liquidacion" → "Confirmar anulacion". Borra la liquidación y su pago, y libera comisiones, anticipos, descuentos y viáticos para volver a liquidarlos.
+"Zona de riesgo" → "Anular liquidacion" → "Confirmar anulacion". Borra la liquidación y su pago, y libera comisiones, anticipos, descuentos, horas extra y viáticos para volver a liquidarlos.
 
 ## Ojo con / casos comunes
 - Según el tipo de comisión: "Porcentaje" cobra la mayor entre comisiones y horas (no se suman); "Mixto" suma horas + comisiones + básico; "Sueldo fijo" suma horas + comisiones.

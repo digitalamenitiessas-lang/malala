@@ -57,6 +57,11 @@ export function ProyeccionSemanal({ data }: { data: ProyeccionSemanal }) {
                     cobra {e.gana === "comision" ? "comisión" : "el asegurado"}
                   </span>
                 )}
+                {e.horasExtra > 0 && (
+                  <span className="block text-[10px] text-muted-foreground">
+                    incluye {formatARS(e.horasExtra)} de horas extra
+                  </span>
+                )}
                 {/* Si no se dice, el número de una encargada parece incompleto
                     —y lo es a propósito: su sueldo no se junta semana a
                     semana. */}

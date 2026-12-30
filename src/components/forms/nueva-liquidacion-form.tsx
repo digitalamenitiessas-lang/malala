@@ -148,7 +148,8 @@ export function NuevaLiquidacionForm({
       preview.lineas.length === 0 &&
       horas <= 0 &&
       basico <= 0 &&
-      preview.total_viatico <= 0
+      preview.total_viatico <= 0 &&
+      preview.total_horas_extra <= 0
     ) {
       setErrors({ _: ["No hay servicios, horas ni viatico para liquidar"] });
       return;
@@ -202,6 +203,7 @@ export function NuevaLiquidacionForm({
         sueldoHoras,
         sueldoBasico: basico,
         viaticoAPagar: totalViatico,
+        totalHorasExtra: preview.total_horas_extra,
         totalAnticipos: preview.total_anticipos,
         totalDescuentos: preview.total_descuentos,
         arrastre: preview.arrastre,
@@ -214,6 +216,7 @@ export function NuevaLiquidacionForm({
     ? preview.lineas.filter((l) => l.anterior).length +
       preview.anticipos.filter((a) => a.anterior).length +
       preview.descuentos.filter((d) => d.anterior).length +
+      preview.horas_extra.filter((h) => h.anterior).length +
       preview.viaticos.filter((v) => v.anterior).length
     : 0;
 
@@ -246,6 +249,7 @@ export function NuevaLiquidacionForm({
       horas > 0 ||
       basico > 0 ||
       preview.total_viatico > 0 ||
+      preview.total_horas_extra > 0 ||
       // Una semana sin trabajo pero con plata a favor igual se liquida: es
       // lo único que hay para pagarle.
       Math.abs(preview.arrastre) > 0.01);
@@ -460,6 +464,41 @@ export function NuevaLiquidacionForm({
             </div>
           </div>
 
+          {/* Las anotadas por día en la ficha. Se avisa que no hay que
+              sumarlas arriba, que es como se hacía antes: se pagarían dos
+              veces. */}
+          {preview.horas_extra.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                Horas extra (se suman)
+              </p>
+              <ul className="divide-y divide-border rounded-md border border-border bg-cream/30">
+                {preview.horas_extra.map((h) => (
+                  <li
+                    key={h.id}
+                    className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
+                  >
+                    <span className="min-w-0 text-muted-foreground">
+                      <span className="tabular-nums">
+                        {formatYMD(h.fecha)} · {h.horas.toLocaleString("es-AR")} h ×{" "}
+                        {formatARS(h.valor_hora)}
+                      </span>{" "}
+                      · {h.motivo}
+                      {h.anterior && <MarcaAnterior />}
+                    </span>
+                    <span className="shrink-0 tabular-nums">
+                      {formatARS(h.monto)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-muted-foreground">
+                Ya están en el total: no las agregues también en «Horas
+                trabajadas».
+              </p>
+            </div>
+          )}
+
           {/* Sueldo basico del periodo. Solo aparece si esta persona lo tiene:
               para el resto seria un campo en cero pidiendo atencion. */}
           {(preview.sueldo_basico_sugerido > 0 || basico > 0) && (
@@ -646,6 +685,12 @@ export function NuevaLiquidacionForm({
                 Cobra {detalle.gana === "comision" ? "la comisión" : "el asegurado"},
                 que es lo mayor de las dos. No se suman.
               </p>
+            )}
+            {preview.total_horas_extra > 0 && (
+              <DesgloseRow
+                label="Horas extra"
+                value={formatARS(preview.total_horas_extra)}
+              />
             )}
             {totalViatico > 0 && (
               <DesgloseRow

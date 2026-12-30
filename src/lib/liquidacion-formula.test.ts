@@ -265,6 +265,31 @@ describe("descuentos que no salieron de la caja", () => {
   });
 });
 
+describe("horas extra", () => {
+  it("se suman a lo que cobra la de sueldo fijo", () => {
+    const r = calcularLiquidacion(
+      args({
+        tipoComision: "sueldo_fijo",
+        sueldoHoras: 132_000,
+        totalComision: 5_180,
+        totalHorasExtra: 12_000,
+      }),
+    );
+    expect(r.total).toBe(132_000 + 5_180 + 12_000);
+    // Fuera de la base: su jornada sigue siendo la misma.
+    expect(r.base).toBe(132_000 + 5_180);
+  });
+
+  it("se pagan aunque en la semana no haya nada más", () => {
+    // Eliana y Jo cobran su fijo aparte y liquidan con cero horas.
+    expect(
+      calcularLiquidacion(
+        args({ tipoComision: "sueldo_fijo", totalHorasExtra: 18_000 }),
+      ).total,
+    ).toBe(18_000);
+  });
+});
+
 /**
  * Un total negativo: los descuentos superaron lo que ganó. No se le entrega
  * nada, y lo que quedó debiendo tiene que pasar a la próxima. Antes el 0 que

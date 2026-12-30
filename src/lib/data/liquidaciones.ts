@@ -11,6 +11,7 @@ import { requireUser } from "@/lib/auth/session";
 import {
   anticipos as anticiposTable,
   descuentos as descuentosTable,
+  horasExtra as horasExtraTable,
   viaticos as viaticosTable,
   cierresCaja as cierresCajaTable,
   empleados as empleadosTable,
@@ -104,6 +105,7 @@ function mapLiquidacion(
     total_viatico: row.totalViatico,
     total_anticipos: row.totalAnticipos,
     total_descuentos: row.totalDescuentos,
+    total_horas_extra: row.totalHorasExtra,
     total_pagar: row.totalPagar,
     total_pagado: row.totalPagado ?? undefined,
     arrastre: row.arrastre,
@@ -169,6 +171,17 @@ export interface LiquidacionPreviewDescuento {
   anterior: boolean;
 }
 
+export interface LiquidacionPreviewHorasExtra {
+  id: string;
+  fecha: string;
+  horas: number;
+  valor_hora: number;
+  monto: number;
+  motivo: string;
+  /** Es de un día de antes del período. */
+  anterior: boolean;
+}
+
 export interface LiquidacionPreviewViatico {
   id: string;
   fecha: string;
@@ -203,6 +216,9 @@ export interface LiquidacionPreview {
   /** Cursos, productos: se restan igual, pero nunca salieron de la caja. */
   descuentos: LiquidacionPreviewDescuento[];
   total_descuentos: number;
+  /** Las anotadas por día que todavía no se pagaron. Se suman. */
+  horas_extra: LiquidacionPreviewHorasExtra[];
+  total_horas_extra: number;
   /**
    * Lo que quedó a favor de liquidaciones anteriores y se suma a esta.
    *
@@ -329,6 +345,50 @@ async function fetchViaticosPendientes(args: {
     ...v,
     anterior: esDePeriodoAnterior(v.fecha, args.desde),
   }));
+}
+
+/**
+ * Horas extra anotadas que todavía no entraron en una liquidación, hasta
+ * `hasta`.
+ *
+ * Sin piso, a diferencia de lo demás: el piso existe para no arrastrar ventas
+ * de antes de que el sistema liquidara, y esto lo cargó alguien a propósito
+ * para que se pague. Con piso, unas horas de antes de su primera liquidación
+ * quedarían "pendientes" para siempre.
+ */
+async function fetchHorasExtraPendientes(args: {
+  empleadoId: string;
+  sucursalId: string;
+  desde: string;
+  hasta: string;
+}): Promise<LiquidacionPreviewHorasExtra[]> {
+  const rows = await getDb()
+    .select()
+    .from(horasExtraTable)
+    .where(
+      and(
+        eq(horasExtraTable.empleadoId, args.empleadoId),
+        eq(horasExtraTable.sucursalId, args.sucursalId),
+        lte(horasExtraTable.fecha, args.hasta),
+        isNull(horasExtraTable.liquidacionId),
+      ),
+    )
+    .orderBy(asc(horasExtraTable.fecha));
+  return rows.map((h) => ({
+    ...mapHorasExtra(h),
+    anterior: esDePeriodoAnterior(h.fecha, args.desde),
+  }));
+}
+
+function mapHorasExtra(h: typeof horasExtraTable.$inferSelect) {
+  return {
+    id: h.id,
+    fecha: h.fecha,
+    horas: h.horas,
+    valor_hora: h.valorHora,
+    monto: h.horas * h.valorHora,
+    motivo: h.motivo,
+  };
 }
 
 /** "09:30" → 570. */
@@ -703,6 +763,13 @@ export async function previewLiquidacion(input: {
     hasta: parsed.data.periodo_hasta,
   });
 
+  const horasExtra = await fetchHorasExtraPendientes({
+    empleadoId: parsed.data.empleado_id,
+    sucursalId: parsed.data.sucursal_id,
+    desde: parsed.data.periodo_desde,
+    hasta: parsed.data.periodo_hasta,
+  });
+
   return {
     ok: true,
     preview: {
@@ -738,6 +805,8 @@ export async function previewLiquidacion(input: {
       total_anticipos: totalAnticipos,
       descuentos,
       total_descuentos: totalDescuentos,
+      horas_extra: horasExtra,
+      total_horas_extra: horasExtra.reduce((s, h) => s + h.monto, 0),
       arrastre,
     },
   };
@@ -799,7 +868,19 @@ export async function createLiquidacion(
     hasta: parsed.data.periodo_hasta,
   });
 
-  if (lineas.length === 0 && horasTrabajadas <= 0 && diasViatico <= 0) {
+  const horasExtra = await fetchHorasExtraPendientes({
+    empleadoId: parsed.data.empleado_id,
+    sucursalId: parsed.data.sucursal_id,
+    desde: parsed.data.periodo_desde,
+    hasta: parsed.data.periodo_hasta,
+  });
+
+  if (
+    lineas.length === 0 &&
+    horasTrabajadas <= 0 &&
+    diasViatico <= 0 &&
+    horasExtra.length === 0
+  ) {
     // Salvo que haya quedado algo pendiente de antes: una semana sin trabajo
     // pero con plata a favor igual se liquida, es lo único que hay para
     // pagarle; y si ella quedó debiendo, también hay que poder dejarlo
@@ -860,6 +941,7 @@ export async function createLiquidacion(
 
   const totalAnticipos = anticipos.reduce((s, a) => s + a.monto, 0);
   const totalDescuentos = descuentos.reduce((s, d) => s + d.monto, 0);
+  const totalHorasExtra = horasExtra.reduce((s, h) => s + h.monto, 0);
   const liquidacionId = createId();
 
   let solapadaError: ReturnType<typeof errorSolapada> | null = null;
@@ -901,6 +983,7 @@ export async function createLiquidacion(
       sueldoHoras,
       sueldoBasico,
       viaticoAPagar,
+      totalHorasExtra,
       totalAnticipos,
       totalDescuentos,
       arrastre,
@@ -924,6 +1007,7 @@ export async function createLiquidacion(
       totalViatico,
       totalAnticipos,
       totalDescuentos,
+      totalHorasExtra,
       arrastre,
       totalPagar,
       estado: "pendiente",
@@ -955,6 +1039,35 @@ export async function createLiquidacion(
             descuentos.map((d) => d.id),
           ),
         );
+    }
+
+    // Las horas extra también: es lo que impide pagarlas dos veces.
+    if (horasExtra.length > 0) {
+      const marcadas = await tx
+        .update(horasExtraTable)
+        .set({ liquidacionId })
+        .where(
+          and(
+            inArray(
+              horasExtraTable.id,
+              horasExtra.map((h) => h.id),
+            ),
+            isNull(horasExtraTable.liquidacionId),
+          ),
+        )
+        .returning({ id: horasExtraTable.id });
+      // Alguien borró una mientras se guardaba: el total ya la incluye.
+      if (marcadas.length !== horasExtra.length) {
+        solapadaError = {
+          ok: false,
+          errors: {
+            _: [
+              "Las horas extra cambiaron mientras se guardaba. Volvé a calcular la liquidación.",
+            ],
+          },
+        };
+        throw new Error("SOLAP");
+      }
     }
 
     // Y los viáticos, por lo mismo: es lo que impide que el mismo almuerzo entre
@@ -1010,6 +1123,8 @@ export interface LiquidacionConDetalle {
   anticipos: Omit<LiquidacionPreviewAnticipo, "anterior">[];
   /** Los descuentos que se aplicaron en esta liquidación. */
   descuentos: Omit<LiquidacionPreviewDescuento, "anterior">[];
+  /** Las horas extra que se pagaron en esta liquidación. */
+  horas_extra: Omit<LiquidacionPreviewHorasExtra, "anterior">[];
 }
 
 export interface LiquidacionListItem {
@@ -1148,7 +1263,7 @@ export async function getLiquidacion(
   // Uno por uno y no sólo el total: sin esto, en el detalle de una
   // liquidación pagada no había dónde ver qué anticipo o qué curso se le
   // descontó, ni leer su observación.
-  const [anticipoRows, descuentoRows] = await Promise.all([
+  const [anticipoRows, descuentoRows, horasExtraRows] = await Promise.all([
     db
       .select()
       .from(anticiposTable)
@@ -1159,6 +1274,11 @@ export async function getLiquidacion(
       .from(descuentosTable)
       .where(eq(descuentosTable.liquidacionId, id))
       .orderBy(asc(descuentosTable.fecha)),
+    db
+      .select()
+      .from(horasExtraTable)
+      .where(eq(horasExtraTable.liquidacionId, id))
+      .orderBy(asc(horasExtraTable.fecha)),
   ]);
 
   let medioPago: MedioPago | null = null;
@@ -1191,6 +1311,7 @@ export async function getLiquidacion(
       concepto: d.concepto,
       observacion: d.observacion ?? undefined,
     })),
+    horas_extra: horasExtraRows.map(mapHorasExtra),
   };
 }
 
@@ -1542,6 +1663,12 @@ export async function anularLiquidacion(
         .set({ liquidacionId: null })
         .where(eq(descuentosTable.liquidacionId, id));
 
+      // Las horas extra vuelven a quedar pendientes de pagar.
+      await tx
+        .update(horasExtraTable)
+        .set({ liquidacionId: null })
+        .where(eq(horasExtraTable.liquidacionId, id));
+
       // Los viáticos, por lo mismo. Faltaba, y no era cosmético: viaticos
       // .liquidacion_id es clave foránea, así que anular una liquidación que
       // tuviera viáticos cargados fallaba entera con "Failed query: delete
@@ -1749,6 +1876,8 @@ export interface ProyeccionEmpleado {
   sueldoHoras: number;
   sueldoBasico: number;
   viatico: number;
+  /** Las anotadas por día que todavía no se pagaron. */
+  horasExtra: number;
   anticipos: number;
   /** Cursos, productos: bajan el total aunque nunca salieron de la caja. */
   descuentos: number;
@@ -1852,7 +1981,7 @@ export async function getProyeccionSemanal(args: {
     const primera = primeraPorEmpleado.get(emp.id);
     const piso = pisoDePendientes(primera ? aYmd(primera) : null, desde);
 
-    const [lineas, datos, viaticos] = await Promise.all([
+    const [lineas, datos, viaticos, extras] = await Promise.all([
       fetchLineasPendientes({
         sucursalId: args.sucursalId,
         empleadoId: emp.id,
@@ -1875,6 +2004,12 @@ export async function getProyeccionSemanal(args: {
         piso,
         hasta: args.hasta,
       }),
+      fetchHorasExtraPendientes({
+        empleadoId: emp.id,
+        sucursalId: args.sucursalId,
+        desde,
+        hasta: args.hasta,
+      }),
     ]);
 
     // Lo que quedó debiéndosele de semanas anteriores también hay que juntarlo.
@@ -1895,6 +2030,8 @@ export async function getProyeccionSemanal(args: {
       .filter((v) => !v.pagado)
       .reduce((s: number, v) => s + v.monto, 0);
 
+    const horasExtra = extras.reduce((s, h) => s + h.monto, 0);
+
     // Las encargadas cobran un fijo mensual, y acá no va.
     //
     // Este panel contesta una sola pregunta: cuánta plata hay que juntar esta
@@ -1914,6 +2051,7 @@ export async function getProyeccionSemanal(args: {
       sueldoHoras: esFijoMensual ? 0 : sueldoHoras,
       sueldoBasico: datos.sueldoBasicoSugerido,
       viaticoAPagar: viatico,
+      totalHorasExtra: horasExtra,
       totalAnticipos: anticipos,
       totalDescuentos: descuentos,
       arrastre,
@@ -1925,6 +2063,7 @@ export async function getProyeccionSemanal(args: {
       detalle.total === 0 &&
       comision === 0 &&
       sueldoHoras === 0 &&
+      horasExtra === 0 &&
       Math.abs(arrastre) < 0.01
     )
       continue;
@@ -1936,6 +2075,7 @@ export async function getProyeccionSemanal(args: {
       sueldoHoras: esFijoMensual ? 0 : sueldoHoras,
       sueldoBasico: datos.sueldoBasicoSugerido,
       viatico,
+      horasExtra,
       anticipos,
       descuentos,
       arrastre,
