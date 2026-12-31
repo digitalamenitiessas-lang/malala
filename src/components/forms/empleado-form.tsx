@@ -93,13 +93,14 @@ export function EmpleadoForm({
               hint="Sobre los servicios que se le asignen. En 0 si no cobra comisión."
               required
             />
+            {/* Sin required: el 0 se muestra vacío y el navegador no dejaba
+                guardar a quien no cobra por hora. Vacío se guarda como 0. */}
             <CurrencyField
               label="Valor por hora"
               name="valor_hora"
               defaultValue={empleado?.valor_hora ?? 0}
               error={errors.valor_hora}
-              hint="Se multiplica por las horas del período al liquidar."
-              required
+              hint="Se multiplica por las horas del período al liquidar. En 0 si no cobra por hora."
             />
           </div>
           {Number(pctDefault) > 0 && (
